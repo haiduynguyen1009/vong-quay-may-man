@@ -154,6 +154,11 @@
   @keyframes sngift { 0% { opacity:0; transform:translate(-50%,.3em) scale(.2); } 15% { opacity:1; }
                       65% { opacity:1; transform:translate(-50%,-1.5em) scale(1.3) rotate(-12deg); } 100% { opacity:1; transform:translate(-50%,-1.25em) scale(1.9) rotate(8deg); } }
   @media (max-width: 900px) { #banner:not(.intro) #santa { display:none; } }
+  #santa3d { display:none; width:3.4em; height:2.76em; }
+  #santa.has3d #santa3d { display:block; }
+  #santa.has3d .sn-man, #santa.has3d .sn-sack { display:none; }
+  #santa.has3d .sn-say { left:.1em; bottom:88%; }
+  #banner:not(.intro) #santa.has3d { left:15%; top:76%; }
   /* ---- Noel ---- */
   #fx { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:20; }
   .lights { display:flex; justify-content:space-around; padding:0 8px; height:26px; border-top:3px solid #0b3a24; }
@@ -238,7 +243,7 @@
   </aside>
 </main>
 <div id="banner">
-  <div id="santa"><div class="sn-say">Ho ho ho ho! Merry Christmas!</div><span class="sn-man">🎅</span><span class="sn-sack"><i class="sn-gift">🎁</i></span></div>
+  <div id="santa"><div class="sn-say">Ho ho ho ho! Merry Christmas!</div><canvas id="santa3d" width="960" height="780"></canvas><span class="sn-man">🎅</span><span class="sn-sack"><i class="sn-gift">🎁</i></span></div>
   <div id="bnBox">
   <div class="stk"><span>🎅</span><span>🧧</span><span>🦌</span></div>
   <div id="bnLabel"></div><div id="bnName"></div><div id="bnBadges"></div><div id="bnDeal"></div>
@@ -501,8 +506,8 @@ function announce(label, name, value, lv, t) {       // t = lượt bốc thật
     const wrap = document.querySelector(".wheel-wrap");
     let stop = () => {}, tm = 0;
     const begin = () => { bn.classList.remove("intro"); wrap.classList.add("win"); stop = celebrate(lv); tm = setTimeout(close, SHOW_MS[lv]); };
-    const close = () => { bn.className = ""; wrap.classList.remove("win"); clearTimeout(tm); clearTimeout(ti); stop(); res(); };
-    hoho();
+    const close = () => { bn.className = ""; wrap.classList.remove("win"); clearTimeout(tm); clearTimeout(ti); stop(); window.santa3d && santa3d.stop(); res(); };
+    hoho(); window.santa3d && santa3d.play();
     const ti = calm ? (begin(), 0) : setTimeout(begin, INTRO_MS);
     $("bnClose").onclick = close;
     $("bnCard").onclick = () => { clearTimeout(tm); saveCard(t); };       // đã bấm tải thiệp thì banner đứng lại, chờ bấm Tiếp tục
@@ -791,6 +796,82 @@ $("btnSkip").onclick = () => { skip = true; go && go(); $("bnClose").click(); };
 (async () => { draw(); await refresh(); tick(); setInterval(tick, 1000);
   setInterval(() => { if (!spinning && !firing) refresh(); }, 5 * 60 * 1000);   // cập nhật bảng "sắp có lượt" trong ngày
 })();
+</script>
+<!-- Ông già Noel 3D dựng bằng khối hình trong Three.js (không dùng file mô hình). Không tải được thư viện thì trang tự dùng lại hình 🎅 phẳng. -->
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+const cv = document.getElementById("santa3d");
+const R = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true });
+R.setPixelRatio(1); R.setSize(960, 780, false);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, 960 / 780, .1, 100);
+cam.position.set(0, 2, 9.4); cam.lookAt(0, 1.75, 0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x664433, 1.25));
+const sun = new THREE.DirectionalLight(0xffffff, 1.7); sun.position.set(3, 6, 6); scene.add(sun);
+const rim = new THREE.DirectionalLight(0xffd27a, .9); rim.position.set(-5, 3, -4); scene.add(rim);
+const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .55, ...o });
+const RED = mat(0xd4142a), FUR = mat(0xffffff, { roughness: .95 }), SKIN = mat(0xf3b995), BLACK = mat(0x1b1b1b, { roughness: .3 }),
+      GOLD = mat(0xf6c453, { metalness: .55, roughness: .3 }), SACK = mat(0x8c2a1c, { roughness: .85 }), GREEN = mat(0x1b9a55), PINK = mat(0xe58d7c);
+const add = (parent, geo, m, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); parent.add(o); return o; };
+const ball = (r) => new THREE.SphereGeometry(r, 32, 24), ring = (R0, r) => new THREE.TorusGeometry(R0, r, 16, 48);
+const flat = o => { o.rotation.x = Math.PI / 2; return o; };
+
+const root = new THREE.Group(); scene.add(root);
+// ----- Ông già Noel -----
+const santa = new THREE.Group(); santa.position.x = -1.1; root.add(santa);
+const body = new THREE.Group(); santa.add(body);
+add(body, ball(1), RED, 0, 1.05, 0, 1, 1.05, .95);
+flat(add(body, ring(.9, .15), FUR, 0, .42, 0));                       // viền lông gấu áo
+add(body, ring(1.0, .075), FUR, 0, 1.05, 0, .12, 1.06, .97).rotation.y = Math.PI / 2;   // nẹp lông trước ngực
+flat(add(body, ring(1.0, .1), BLACK, 0, 1.0, 0, 1, .96, 1));          // thắt lưng
+add(body, new THREE.BoxGeometry(.36, .3, .1), GOLD, 0, 1.0, .98);
+for (const sx of [-1, 1]) { add(body, new THREE.CylinderGeometry(.26, .26, .5, 20), RED, sx * .42, .2, 0); add(body, ball(.3), BLACK, sx * .42, .02, .14, 1, .62, 1.5); }
+const head = new THREE.Group(); head.position.y = 2.3; santa.add(head);
+add(head, ball(.56), SKIN);
+add(head, ball(.52), FUR, 0, -.3, .2, 1.08, .95, .8);                 // râu
+for (const [x, y, r] of [[-.34, -.5, .22], [.34, -.5, .22], [0, -.68, .26], [-.48, -.2, .2], [.48, -.2, .2]]) add(head, ball(r), FUR, x, y, .28);
+for (const sx of [-1, 1]) { add(head, ball(.17), FUR, sx * .17, -.13, .5, 1.5, .7, .8); add(head, ball(.058), BLACK, sx * .19, .1, .5); add(head, ball(.1), PINK, sx * .33, -.03, .42, 1, .8, .5); }
+add(head, ball(.1), PINK, 0, -.03, .56);
+const hat = new THREE.Group(); hat.position.y = .3; hat.rotation.z = -.22; head.add(hat);
+flat(add(hat, ring(.5, .14), FUR, 0, 0, 0));
+const cone = add(hat, new THREE.ConeGeometry(.5, 1.05, 32), RED, .08, .5, 0); cone.rotation.z = -.35;
+const pom = add(hat, ball(.17), FUR, .32, .98, 0);
+const arm = sx => { const g = new THREE.Group(); g.position.set(sx * .88, 1.62, 0); santa.add(g);
+  add(g, new THREE.CapsuleGeometry(.21, .62, 8, 16), RED, 0, -.42, 0); flat(add(g, ring(.22, .09), FUR, 0, -.8, 0)); add(g, ball(.22), GREEN, 0, -.98, 0); return g; };
+const armL = arm(-1), armR = arm(1);
+// ----- Túi quà và hộp quà -----
+const sack = new THREE.Group(); sack.position.set(1.55, 0, -.1); root.add(sack);
+add(sack, ball(.95), SACK, 0, .82, 0, 1, .95, .9);
+add(sack, new THREE.CylinderGeometry(.5, .32, .42, 24, 1, true), SACK, 0, 1.78, 0).material.side = THREE.DoubleSide;
+flat(add(sack, ring(.33, .06), GOLD, 0, 1.6, 0));
+const gift = new THREE.Group(); root.add(gift);
+add(gift, new THREE.BoxGeometry(.7, .7, .7), GREEN);
+add(gift, new THREE.BoxGeometry(.73, .73, .16), GOLD); add(gift, new THREE.BoxGeometry(.16, .73, .73), GOLD);
+for (const sx of [-1, 1]) add(gift, ball(.15), GOLD, sx * .15, .44, 0, 1.2, .8, .8);
+
+// ----- Diễn hoạt: chạy vào, thò tay vào túi, quà bay lên, cười rung bụng -----
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), seg = (t, a, b) => clamp((t - a) / (b - a));
+const smooth = k => k * k * (3 - 2 * k), back = k => 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2);
+let raf = 0, t0 = 0;
+function frame(now) {
+  const t = (now - t0) / 1000, enter = seg(t, 0, .8), reach = smooth(seg(t, .8, 1.25)), lift = smooth(seg(t, 1.15, 2.05)), out = smooth(seg(t, 2.0, 2.4));
+  const laugh = Math.sin(t * 15), done = t > 2.45;
+  root.position.x = -11 * (1 - back(enter));
+  santa.position.y = enter < 1 ? Math.abs(Math.sin(enter * Math.PI * 3)) * .55 : Math.abs(laugh) * .07;
+  santa.rotation.y = reach * .45 * (1 - out) + (done ? Math.sin(t * 2) * .12 : 0);
+  santa.rotation.z = enter < 1 ? Math.sin(enter * Math.PI * 6) * .12 : 0;
+  body.scale.set(1 + laugh * .025, 1 - laugh * .03, 1 + laugh * .025);                    // bụng rung khi cười
+  head.rotation.x = -.18 * reach + laugh * .05; head.position.y = 2.3 + laugh * .03;
+  pom.position.y = .98 + Math.sin(t * 9) * .04;
+  armR.rotation.z = reach * (1.5 + lift * .9) + (done ? Math.sin(t * 6) * .12 : 0);      // tay phải lấy quà rồi giơ cao
+  armL.rotation.z = -(done ? 2.3 + Math.sin(t * 9) * .35 : .25 + reach * .5);             // tay trái vẫy chào
+  sack.scale.y = 1 + Math.sin(seg(t, 1.1, 1.5) * Math.PI) * .12; sack.rotation.z = Math.sin(t * 3) * .03;
+  gift.visible = t > 1.15 && !done;
+  gift.position.set(1.55 - lift * .9 - out * .65, 1.5 + lift * 2.2 + out * .1, .2 + lift * .6 + out * 3.2);
+  gift.rotation.set(Math.sin(t * 5) * .25, t * 5, 0); gift.scale.setScalar(.35 + lift * .75 + out * .9);
+  R.render(scene, cam); raf = requestAnimationFrame(frame);
+}
+window.santa3d = { play() { cancelAnimationFrame(raf); t0 = performance.now(); raf = requestAnimationFrame(frame); }, stop() { cancelAnimationFrame(raf); } };
+document.getElementById("santa").classList.add("has3d");
 </script>
 </body>
 </html>
