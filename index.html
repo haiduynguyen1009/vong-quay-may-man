@@ -42,7 +42,7 @@
   .card { background:rgba(0,0,0,.25); border:1px solid rgba(246,196,83,.35); border-radius:14px; padding:16px; margin-bottom:16px; }
   .card h2 { margin:0 0 10px; font-size:16px; color:var(--gold); }
   .card h2 span { font-weight:400; }
-  #turns { margin:0; padding:0; list-style:none; max-height:21vh; overflow:auto; }
+  #turns { margin:0; padding:0; list-style:none; max-height:max(100px, calc(100vh - 700px)); overflow:auto; }
   #turns li { display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px dashed rgba(255,246,224,.2); font-size:15px; }
   #turns li small { display:block; font-size:12px; opacity:.7; }
   #turns li b { white-space:nowrap; color:var(--gold); font-size:17px; }
@@ -82,6 +82,17 @@
   .jack { background:linear-gradient(135deg,#5b0f6b,#2a0733); border-color:#ffd24d; text-align:center; }
   .jack b { display:block; font-size:clamp(20px,2vw,26px); color:#ffd24d; }
   .jack div { font-size:13px; margin-top:4px; }
+  .card.fame { position:relative; text-align:center; padding:16px 18px 14px; border:2px solid var(--gold);
+               background:linear-gradient(160deg,#7a1220,#3a060c 60%,#2a0408);
+               box-shadow:inset 0 0 0 5px rgba(58,6,12,.9), inset 0 0 0 6px rgba(246,196,83,.55), 0 8px 26px rgba(0,0,0,.45); }
+  .card.fame h2 { margin:0; font-size:17px; letter-spacing:2px; text-transform:uppercase; font-family:Georgia, "Times New Roman", serif; }
+  .card.fame p { margin:4px 0 8px; font-size:12px; font-style:italic; opacity:.85; }
+  .card.fame p::before, .card.fame p::after { content:" ❖ "; color:var(--gold); font-style:normal; }
+  #fame div { align-items:center; border-bottom:1px solid rgba(246,196,83,.22); padding:5px 4px !important; text-align:left; white-space:pre; }
+  #fame div:last-child { border-bottom:0; }
+  #fame .r1 { font-size:17px !important; font-weight:800; border-radius:8px; border-bottom:0;
+              background:linear-gradient(90deg,rgba(246,196,83,.32),rgba(246,196,83,.08)); }
+  #fame .r4 span:first-child, #fame .r5 span:first-child { padding-left:6px; }
   #fame div, #live div { display:flex; justify-content:space-between; gap:8px; font-size:14px; padding:4px 0; }
   #fame div span:last-child, #live div span:last-child { color:var(--gold); font-weight:700; text-align:right; }
   #live { max-height:132px; overflow:auto; }
@@ -156,6 +167,11 @@
 </header>
 <main>
   <aside>
+    <div class="card fame">
+      <h2>🏆 Bảng vàng vinh danh 🏆</h2>
+      <p>Top 5 chiến binh có nhiều lượt quay nhất</p>
+      <div id="fame"></div>
+    </div>
     <div class="card">
       <h2>Danh sách được quay hôm nay (<span id="count">0</span>)<span id="listDate"></span></h2>
       <ul id="turns"></ul>
@@ -166,10 +182,6 @@
         <button class="ghost" id="btnReload">Tải lại</button>
         <button class="ghost" id="btnTest">Quay thử</button>
       </div>
-    </div>
-    <div class="card">
-      <h2>🏆 Bảng vinh danh</h2>
-      <div id="fame"></div>
     </div>
   </aside>
   <div class="wheel-wrap">
@@ -374,22 +386,12 @@ function renderExtras(rev) {
   const jw = rev.filter(t => t.prize === 200000), jl = POOL.find(p => p[0] === 200000)[1] - jw.length;
   $("jackLeft").textContent = jl > 0 ? `👑 Còn ${jl} bao 200K` : "👑 Đã hết bao 200K";
   $("jackWho").textContent = jw.length ? "Đã về tay: " + jw.map(t => `${t.name} (${vnDate(t.date).slice(0, 5)})`).join(", ") : "Chưa ai bốc được. Ai sẽ là người đầu tiên?";
-  // Bảng vinh danh: chỉ tính các lượt đã mở
+  // Bảng vàng: top 5 người nhiều lượt quay nhất cả chương trình (tính theo UNC nên không lộ kết quả chưa mở); bằng lượt thì ai tổng UNC cao hơn đứng trên
   const by = {}, fame = $("fame"); fame.textContent = "";
-  for (const t of rev) { const p = by[t.name] = by[t.name] || { n: 0, sum: 0, days: new Set() }; p.n++; p.sum += t.prize; p.days.add(t.date); }
-  const names = Object.keys(by);
-  if (today[0]) line(fame, "🌅 Mở hàng " + vnDate(dataDate).slice(0, 5), today[0].name);
-  if (weekTop) line(fame, "🎯 Tay săn UNC tuần", `${weekTop.names.join(", ")} · ${weekTop.n} lượt`);
-  if (!names.length) { if (!today[0]) fame.textContent = "Chưa có ai bốc lì xì."; }
-  else {
-    const dates = allDates.filter(d => d < dataDate || shown === today.length);
-    const streak = n => { let k = 0; for (let i = dates.length - 1; i >= 0 && by[n].days.has(dates[i]); i--) k++; return k; };
-    const top = f => names.slice().sort((a, b) => f(b) - f(a))[0];
-    const a = top(n => by[n].n), b = top(n => by[n].sum), c = top(streak);
-    line(fame, "🎯 Nhiều lượt nhất", `${a} · ${by[a].n} lượt`);
-    line(fame, "💰 Nhiều lì xì nhất", `${b} · ${money(by[b].sum)}`);
-    if (streak(c) >= 2) line(fame, "🔥 Chuỗi dài nhất", `${c} · ${streak(c)} ngày liền`);
-  }
+  for (const t of turns) { const p = by[t.name] = by[t.name] || { name: t.name, n: 0, amt: 0 }; p.n++; p.amt += t.amt; }
+  const top5 = Object.values(by).sort((x, y) => y.n - x.n || y.amt - x.amt).slice(0, 5);
+  if (!top5.length) fame.textContent = "Chưa có ai có lượt quay. Ai sẽ ghi tên đầu tiên?";
+  top5.forEach((p, i) => line(fame, ["🥇", "🥈", "🥉", "4", "5"][i] + "  " + p.name, p.n + " lượt", "r" + (i + 1)));
   // Hôm nay ai sắp có lượt
   const lv = $("live"), ppl = {}; lv.textContent = ""; $("liveDate").textContent = "· " + vnDate(dayKey()).slice(0, 5);
   for (const r of liveToday) { const p = ppl[r.name] = ppl[r.name] || { name: r.name, got: 0, sum: 0 };
