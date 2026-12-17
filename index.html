@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vòng quay may mắn Noel</title>
+<style>
+  :root { --bg:#14603a; --bg2:#05241a; --gold:#f6c453; --cream:#fff6e0; --ink:#3a0a0c; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+         color:var(--cream); background: radial-gradient(circle at 50% 20%, var(--bg), var(--bg2)); }
+  header { text-align:center; padding:24px 16px 8px; }
+  h1 { margin:0; font-size:clamp(26px,4vw,42px); color:var(--gold); letter-spacing:.5px; }
+  #status { margin-top:8px; font-size:17px; min-height:24px; }
+  #countdown { font-variant-numeric: tabular-nums; font-weight:700; color:var(--gold); }
+  main { display:flex; flex-wrap:wrap; gap:28px; justify-content:center; align-items:flex-start; padding:16px; }
+  .wheel-wrap { position:relative; width:min(86vw,560px); aspect-ratio:1; }
+  #wheel { width:100%; height:100%; display:block; border-radius:50%;
+           box-shadow:0 0 0 10px var(--gold), 0 0 0 14px #a8781c, 0 18px 50px rgba(0,0,0,.5); }
+  .pointer { position:absolute; left:50%; top:-22px; transform:translateX(-50%); width:0; height:0;
+             border-left:18px solid transparent; border-right:18px solid transparent; border-top:38px solid var(--cream);
+             filter:drop-shadow(0 3px 3px rgba(0,0,0,.5)); z-index:2; }
+  .hub { position:absolute; left:50%; top:50%; width:16%; aspect-ratio:1; transform:translate(-50%,-50%);
+         border-radius:50%; background:var(--gold); border:5px solid var(--cream); z-index:2;
+         display:grid; place-items:center; color:var(--ink); font-weight:800; font-size:clamp(11px,1.6vw,15px); }
+  aside { width:min(92vw,340px); }
+  .card { background:rgba(0,0,0,.25); border:1px solid rgba(246,196,83,.35); border-radius:14px; padding:16px; margin-bottom:16px; }
+  .card h2 { margin:0 0 10px; font-size:16px; color:var(--gold); }
+  #winners { margin:0; padding-left:22px; font-size:20px; font-weight:700; line-height:1.6; }
+  #winners:empty::after { content:"Chưa quay"; font-weight:400; font-size:15px; opacity:.7; margin-left:-22px; }
+  #names { max-height:220px; overflow:auto; font-size:14px; line-height:1.7; opacity:.9; }
+  button { font:inherit; cursor:pointer; border:0; border-radius:10px; padding:10px 14px; font-weight:700;
+           background:var(--gold); color:var(--ink); }
+  button.ghost { background:transparent; color:var(--cream); border:1px solid rgba(255,246,224,.5); font-weight:500; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  label { display:block; font-size:13px; margin:10px 0 4px; opacity:.85; }
+  input { width:100%; font:inherit; padding:8px 10px; border-radius:8px; border:1px solid rgba(255,246,224,.4);
+          background:rgba(0,0,0,.25); color:var(--cream); }
+  .hint { font-size:12px; opacity:.7; margin-top:6px; line-height:1.5; }
+  #banner { position:fixed; inset:0; display:none; place-items:center; background:rgba(0,0,0,.65); z-index:10; text-align:center; padding:20px; }
+  #banner.show { display:grid; }
+  #banner div { background:var(--cream); color:var(--ink); border-radius:20px; padding:32px 40px; max-width:90vw;
+                border:6px solid var(--gold); animation:pop .4s ease-out; }
+  #banner small { font-size:16px; }
+  #banner b { display:block; font-size:clamp(30px,6vw,56px); margin:10px 0 18px; color:#b3131b; }
+  @keyframes pop { from { transform:scale(.6); opacity:0; } to { transform:scale(1); opacity:1; } }
+  /* ---- Noel ---- */
+  #fx { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:20; }
+  header, main { position:relative; z-index:1; }
+  .lights { display:flex; justify-content:space-around; padding:0 8px; height:26px; border-top:3px solid #0b3a24; }
+  .lights i { width:14px; height:20px; border-radius:50% 50% 50% 50% / 40% 40% 60% 60%; margin-top:4px;
+              background:var(--c); box-shadow:0 0 14px 3px var(--c); animation:blink 1.6s infinite alternate; }
+  .lights i:nth-child(odd) { animation-delay:.8s; }
+  @keyframes blink { from { opacity:.35; } to { opacity:1; } }
+  .sticker { position:fixed; font-size:clamp(44px,6vw,84px); z-index:0; user-select:none;
+             filter:drop-shadow(0 6px 8px rgba(0,0,0,.4)); animation:bob 3s ease-in-out infinite alternate; }
+  .sticker:nth-of-type(even) { animation-duration:3.8s; animation-direction:alternate-reverse; }
+  @keyframes bob { from { transform:translateY(-8px) rotate(-8deg); } to { transform:translateY(8px) rotate(8deg); } }
+  @media (max-width: 1100px) { .sticker { display:none; } }
+  .hub { font-size:clamp(26px,5vw,48px) !important; background:var(--cream) !important; border-color:var(--gold) !important; }
+  .wheel-wrap.spinning .hub { animation:wiggle .35s linear infinite; }
+  @keyframes wiggle { 0%,100% { transform:translate(-50%,-50%) rotate(-12deg); } 50% { transform:translate(-50%,-50%) rotate(12deg); } }
+  .wheel-wrap.win canvas { animation:glow .5s ease-in-out infinite alternate; }
+  @keyframes glow { from { box-shadow:0 0 0 10px var(--gold), 0 0 0 14px #a8781c, 0 0 30px 10px rgba(246,196,83,.5); }
+                    to   { box-shadow:0 0 0 10px #fff, 0 0 0 14px var(--gold), 0 0 90px 40px rgba(246,196,83,.95); } }
+  #banner .stk { background:none; border:0; padding:0; border-radius:0; animation:none; font-size:clamp(40px,7vw,64px); display:flex; gap:14px; justify-content:center; }
+  #banner .stk span { display:inline-block; animation:jump .6s ease-in-out infinite alternate; }
+  #banner .stk span:nth-child(2) { animation-delay:.2s; } #banner .stk span:nth-child(3) { animation-delay:.4s; }
+  @keyframes jump { from { transform:translateY(0) rotate(-10deg); } to { transform:translateY(-18px) rotate(10deg); } }
+  #banner b { animation:shine 1s ease-in-out infinite alternate; }
+  @keyframes shine { from { transform:scale(1); } to { transform:scale(1.08); text-shadow:0 0 18px rgba(246,196,83,.9); } }
+  @media (prefers-reduced-motion: reduce) { .sticker, .lights i, #banner .stk span, #banner b { animation:none; } }
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div class="lights" id="lights"></div>
+<div class="sticker" style="left:3%;top:16%">🎅</div>
+<div class="sticker" style="right:3%;top:14%">🦌</div>
+<div class="sticker" style="left:5%;top:52%">⛄</div>
+<div class="sticker" style="right:4%;top:58%">🎁</div>
+<div class="sticker" style="left:3%;bottom:4%">🎄</div>
+<div class="sticker" style="right:3%;bottom:5%">🔔</div>
+<header>
+  <h1>🎄 Vòng quay may mắn Noel 🎄</h1>
+  <div id="status"></div>
+</header>
+<main>
+  <div class="wheel-wrap">
+    <div class="pointer"></div>
+    <canvas id="wheel" width="1120" height="1120"></canvas>
+    <div class="hub">🎅</div>
+  </div>
+  <aside>
+    <div class="card">
+      <h2 id="winTitle">Người trúng hôm nay</h2>
+      <ol id="winners"></ol>
+    </div>
+    <div class="card">
+      <h2>Danh sách đủ điều kiện (<span id="count">0</span>)<span id="listDate" style="font-weight:400"></span></h2>
+      <div id="names"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="ghost" id="btnReload">Tải lại danh sách</button>
+        <button class="ghost" id="btnTest">Quay thử</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Cài đặt</h2>
+      <label>Link Google Sheet danh sách nhân viên</label>
+      <input id="inpUrl" placeholder="https://docs.google.com/spreadsheets/d/...">
+      <div class="row">
+        <div style="flex:1"><label>Giờ quay</label><input id="inpTime" type="time"></div>
+        <div style="flex:1"><label>Số người trúng</label><input id="inpN" type="number" min="1" max="20"></div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button id="btnSave">Lưu</button>
+        <button class="ghost" id="btnReset">Quay lại hôm nay</button>
+      </div>
+      <div class="hint">Sheet cần chia sẻ "Bất kỳ ai có đường liên kết đều xem được". Các cột: Ngày, Họ tên, Doanh số, Đạt. Vòng quay lấy những dòng của ngày gần nhất trước hôm nay và có đánh dấu x ở cột Đạt.</div>
+    </div>
+  </aside>
+</main>
+<div id="banner"><div><div class="stk"><span>🎅</span><span>🎁</span><span>🦌</span></div><small id="bnLabel"></small><b id="bnName"></b><button id="bnClose">Đóng</button></div></div>
+
+<script>
+// ====== CẤU HÌNH MẶC ĐỊNH (có thể sửa thẳng ở đây để mọi máy dùng chung) ======
+const DEFAULTS = {
+  sheetUrl: "https://docs.google.com/spreadsheets/d/1TN0EP9jmbViaYg_18ETUKjtys8ZThbC2Rmj9OBRlzFc/edit",
+  spinTime: "08:00",  // giờ tự quay mỗi sáng
+  winners: 1          // số người trúng mỗi ngày
+};
+const DEMO = ["Nguyễn Văn An","Trần Thị Bình","Lê Minh Châu","Phạm Quốc Dũng","Hoàng Thu Hà","Vũ Đức Khang","Đặng Ngọc Lan","Bùi Thanh Mai","Đỗ Hải Nam","Ngô Phương Oanh"];
+const COLORS = ["#c8102e","#fff6e0","#1b7a43","#f6c453","#9b1b30","#0f5a30"];
+
+const $ = id => document.getElementById(id);
+const cfg = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem("vq-cfg") || "{}"));
+const qs = new URLSearchParams(location.search);
+if (qs.get("sheet")) cfg.sheetUrl = qs.get("sheet");
+
+let names = [], isDemo = false, rot = 0, spinning = false, loadedAt = null;
+const ctx = $("wheel").getContext("2d");
+
+const pad = n => String(n).padStart(2, "0");
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const saved = () => JSON.parse(localStorage.getItem("vq-result-" + dayKey()) || "null");
+
+// ---------- Đọc Google Sheet (JSONP, không cần máy chủ) ----------
+function loadSheet(url) {
+  return new Promise((resolve, reject) => {
+    const id = (url.match(/\/d\/([\w-]+)/) || [])[1];
+    if (!id) return reject(new Error("Link không đúng dạng Google Sheet"));
+    const gid = (url.match(/[#?&]gid=(\d+)/) || [])[1];
+    const cb = "vqcb" + Date.now();
+    const s = document.createElement("script");
+    const done = () => { delete window[cb]; s.remove(); clearTimeout(t); };
+    const t = setTimeout(() => { done(); reject(new Error("Không đọc được sheet (kiểm tra quyền chia sẻ)")); }, 12000);
+    window[cb] = res => {
+      done();
+      if (res.status !== "ok") return reject(new Error("Sheet báo lỗi: " + (res.errors?.[0]?.detailed_message || res.status)));
+      resolve(parseTable(res.table));
+    };
+    s.onerror = () => { done(); reject(new Error("Không tải được sheet (kiểm tra quyền chia sẻ)")); };
+    s.src = `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:json;responseHandler:${cb}&headers=1${gid ? "&gid=" + gid : ""}&_=${Date.now()}`;
+    document.head.appendChild(s);
+  });
+}
+function cellDate(c) {            // ô ngày của Sheet -> "YYYY-MM-DD"
+  if (!c || c.v == null) return "";
+  let m = String(c.v).match(/^Date\((\d+),(\d+),(\d+)/);
+  if (m) return `${m[1]}-${pad(+m[2] + 1)}-${pad(+m[3])}`;
+  m = String(c.f || c.v).trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);
+  return m ? `${m[3]}-${pad(+m[2])}-${pad(+m[1])}` : "";
+}
+function parseTable(tb) {
+  const labels = tb.cols.map(c => (c.label || "").trim().toLowerCase());
+  const find = re => labels.findIndex(l => re.test(l));
+  let nameCol = find(/họ.*tên|tên|nhân viên|name/);
+  if (nameCol < 0) nameCol = 0;
+  const okCol = find(/đạt|điều kiện|eligible/), dateCol = find(/ngày|date/), salesCol = find(/doanh số|doanh thu|sales/);
+  const yes = v => /^(x|có|co|đạt|dat|yes|y|1|true|ok)$/i.test(String(v ?? "").trim());
+  let rows = tb.rows.map(r => ({
+    name: String(r.c[nameCol]?.v ?? "").trim(),
+    ok: okCol < 0 || yes(r.c[okCol]?.v),
+    date: dateCol < 0 ? "" : cellDate(r.c[dateCol]),
+    sales: salesCol < 0 ? null : Number(r.c[salesCol]?.v) || 0
+  })).filter(r => r.name);
+  dataDate = "";
+  if (dateCol >= 0) {             // lấy ngày gần nhất trước hôm nay (doanh số hôm qua, hoặc thứ Sáu nếu hôm nay thứ Hai)
+    const today = dayKey();
+    dataDate = rows.map(r => r.date).filter(d => d && d < today).sort().pop() || "";
+    rows = rows.filter(r => r.date === dataDate && dataDate);
+  }
+  salesOf = {};
+  const out = [];
+  for (const r of rows) {
+    if (!r.ok) continue;
+    if (r.sales != null) salesOf[r.name] = (salesOf[r.name] || 0) + r.sales;
+    if (!out.includes(r.name)) out.push(r.name);
+  }
+  return out;
+}
+let dataDate = "", salesOf = {};
+async function refresh() {
+  try {
+    if (cfg.sheetUrl) { names = await loadSheet(cfg.sheetUrl); isDemo = false; }
+    else { names = DEMO.slice(); isDemo = true; dataDate = ""; salesOf = {}; }
+    if (!names.length) throw new Error("Sheet không có nhân viên nào đủ điều kiện" + (dataDate ? " ngày " + vnDate(dataDate) : ""));
+    loadedAt = new Date();
+    err = "";
+  } catch (e) { err = e.message; names = []; }
+  renderList(); draw();
+}
+let err = "";
+
+// ---------- Vẽ vòng quay ----------
+function draw() {
+  const W = 1120, R = W / 2, n = names.length;
+  ctx.clearRect(0, 0, W, W);
+  if (!n) { ctx.fillStyle = "#5a0a0e"; ctx.beginPath(); ctx.arc(R, R, R, 0, 7); ctx.fill(); return; }
+  const a = 2 * Math.PI / n;
+  const fs = Math.max(13, Math.min(40, 2 * Math.PI * R * 0.62 / n * 0.62));
+  ctx.font = `600 ${fs}px -apple-system, "Segoe UI", Arial, sans-serif`;
+  ctx.textBaseline = "middle"; ctx.textAlign = "right";
+  for (let i = 0; i < n; i++) {
+    const st = rot - Math.PI / 2 + i * a;
+    let c = COLORS[i % COLORS.length];
+    if (i === n - 1 && c === COLORS[0] && n > 1) c = COLORS[2];
+    ctx.beginPath(); ctx.moveTo(R, R); ctx.arc(R, R, R, st, st + a); ctx.closePath();
+    ctx.fillStyle = c; ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,.18)"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.save(); ctx.translate(R, R); ctx.rotate(st + a / 2);
+    ctx.fillStyle = /^#(f|ff)/i.test(c) ? "#3a0a0c" : "#fff6e0";
+    let t = names[i]; const maxW = R * 0.72;
+    while (ctx.measureText(t).width > maxW && t.length > 3) t = t.slice(0, -2);
+    if (t !== names[i]) t += "…";
+    ctx.fillText(t, R - 28, 0); ctx.restore();
+  }
+}
+const vnDate = d => d.split("-").reverse().join("/");
+function renderList() {
+  $("count").textContent = names.length;
+  $("listDate").textContent = dataDate ? " · doanh số ngày " + vnDate(dataDate) : "";
+  $("names").textContent = "";
+  names.forEach((n, i) => { const d = document.createElement("div"); d.textContent = `${i + 1}. ${n}` + (n in salesOf ? ` · ${salesOf[n].toLocaleString("vi-VN")} đ` : ""); $("names").appendChild(d); });
+}
+function renderWinners(list) {
+  $("winners").textContent = "";
+  (list || []).forEach(w => { const li = document.createElement("li"); li.textContent = w; $("winners").appendChild(li); });
+}
+
+// ---------- Ngẫu nhiên có hạt giống: mọi máy mở cùng ngày ra cùng kết quả ----------
+function rng(seedStr) {
+  let h = 2166136261;
+  for (const ch of seedStr) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }
+  let a = h >>> 0;
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function spinTo(i) {
+  return new Promise(res => {
+    const a = 2 * Math.PI / names.length;
+    const target = -(i + 0.5) * a;
+    const from = rot % (2 * Math.PI);
+    let delta = (target - from) % (2 * Math.PI); if (delta < 0) delta += 2 * Math.PI;
+    delta += 2 * Math.PI * 6;
+    const T = 6500, t0 = performance.now(), wrap = document.querySelector(".wheel-wrap");
+    wrap.classList.add("spinning"); let lastSeg = -1;
+    (function step(now) {
+      const p = Math.min(1, (now - t0) / T), e = 1 - Math.pow(1 - p, 4);
+      rot = from + delta * e; draw();
+      const seg = Math.floor(rot / a); if (seg !== lastSeg) { lastSeg = seg; tickSound(); }
+      if (p < 1) requestAnimationFrame(step); else { wrap.classList.remove("spinning"); res(); }
+    })(t0);
+  });
+}
+function announce(label, name) {
+  return new Promise(res => {
+    $("bnLabel").textContent = label; $("bnName").textContent = name; $("banner").classList.add("show");
+    const wrap = document.querySelector(".wheel-wrap"); wrap.classList.add("win");
+    celebrate();
+    const close = () => { $("banner").classList.remove("show"); wrap.classList.remove("win"); clearTimeout(t); res(); };
+    const t = setTimeout(close, 9000); $("bnClose").onclick = close;
+  });
+}
+async function runSpin(official) {
+  if (spinning || !names.length) return;
+  spinning = true; setButtons();
+  const all = names.slice();
+  const rand = official ? rng(dayKey() + "|" + all.slice().sort().join("|")) : Math.random;
+  const k = Math.min(cfg.winners, all.length), won = [];
+  if (!official) $("winTitle").textContent = "Kết quả quay thử";
+  renderWinners([]);
+  for (let j = 0; j < k; j++) {
+    const i = Math.floor(rand() * names.length);
+    await spinTo(i);
+    const w = names[i]; won.push(w); renderWinners(won);
+    await announce(official ? WISHES[Math.floor(Math.random() * WISHES.length)] + (k > 1 ? ` (giải ${j + 1})` : "") : "Quay thử thôi, chưa tính nha", w);
+    if (j < k - 1) { names.splice(i, 1); draw(); }
+  }
+  names = all; draw();
+  if (official && !isDemo) localStorage.setItem("vq-result-" + dayKey(), JSON.stringify({ winners: won, at: new Date().toISOString() }));
+  if (official && isDemo) demoDone = dayKey();
+  spinning = false; setButtons(); showSaved();
+}
+let demoDone = "";
+function showSaved() {
+  const s = saved();
+  if (s) { $("winTitle").textContent = "Người trúng hôm nay"; renderWinners(s.winners); }
+}
+function setButtons() { for (const b of ["btnReload","btnTest","btnSave","btnReset"]) $(b).disabled = spinning; }
+
+// ---------- Noel: tuyết rơi, pháo giấy, nhạc chuông ----------
+const WISHES = ["Ho ho ho! Ông già Noel gọi tên", "Quà Noel sáng nay thuộc về", "Tuần lộc vừa chở quà tới cho", "Jingle bells! Người may mắn hôm nay là"];
+const fx = $("fx"), fc = fx.getContext("2d"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let flakes = [], bits = [];
+function fit() { fx.width = innerWidth; fx.height = innerHeight; }
+addEventListener("resize", fit); fit();
+for (let i = 0; i < (calm ? 0 : 90); i++) flakes.push({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 1 + Math.random() * 3.5, v: .4 + Math.random() * 1.2, w: Math.random() * 6.28 });
+function celebrate() {
+  jingle();
+  const cols = ["#f6c453", "#c8102e", "#1b9a55", "#ffffff", "#ff7aa2"], emo = ["🎁", "⭐", "🎄", "🔔", "❄️", "🍬", "🧦", "🦌"];
+  const shoot = (x, y) => { for (let i = 0; i < 90; i++) { const an = Math.random() * 6.28, sp = 4 + Math.random() * 11;
+    bits.push({ x, y, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp - 5, g: .22, r: Math.random() * 6.28, vr: (Math.random() - .5) * .4, s: 6 + Math.random() * 8, c: cols[i % cols.length], life: 260 }); } };
+  shoot(innerWidth * .5, innerHeight * .4);
+  setTimeout(() => shoot(innerWidth * .2, innerHeight * .3), 350);
+  setTimeout(() => shoot(innerWidth * .8, innerHeight * .3), 700);
+  for (let i = 0; i < 36; i++) bits.push({ x: Math.random() * innerWidth, y: -40 - Math.random() * innerHeight * .8, vx: (Math.random() - .5) * 1.5, vy: 2.5 + Math.random() * 3, g: .02,
+    r: 0, vr: (Math.random() - .5) * .08, s: 26 + Math.random() * 22, e: emo[i % emo.length], life: 520 });
+}
+(function loop() {
+  fc.clearRect(0, 0, fx.width, fx.height);
+  fc.fillStyle = "rgba(255,255,255,.85)";
+  for (const f of flakes) { f.y += f.v; f.w += .02; f.x += Math.sin(f.w) * .6;
+    if (f.y > fx.height + 5) { f.y = -5; f.x = Math.random() * fx.width; }
+    fc.beginPath(); fc.arc(f.x, f.y, f.r, 0, 6.28); fc.fill(); }
+  bits = bits.filter(b => b.life-- > 0 && b.y < fx.height + 60);
+  for (const b of bits) { b.vy += b.g; b.vx *= .99; b.x += b.vx; b.y += b.vy; b.r += b.vr;
+    fc.save(); fc.translate(b.x, b.y); fc.rotate(b.r); fc.globalAlpha = Math.min(1, b.life / 40);
+    if (b.e) { fc.font = b.s + "px serif"; fc.textAlign = "center"; fc.fillText(b.e, 0, 0); }
+    else { fc.fillStyle = b.c; fc.fillRect(-b.s / 2, -b.s / 4, b.s, b.s / 2); }
+    fc.restore(); }
+  requestAnimationFrame(loop);
+})();
+$("lights").innerHTML = Array.from({ length: 28 }, (_, i) => `<i style="--c:${["#ff4d4d", "#ffd24d", "#4dff88", "#4dc3ff"][i % 4]}"></i>`).join("");
+// Âm thanh: trình duyệt chỉ cho phát sau khi có người bấm vào trang ít nhất một lần
+let ac = null;
+function audio() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch (e) {} return ac && ac.state === "running" ? ac : null; }
+addEventListener("pointerdown", audio);
+function beep(freq, at, dur, vol, type) { const c = audio(); if (!c) return;
+  const o = c.createOscillator(), g = c.createGain(); o.type = type || "triangle"; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, c.currentTime + at); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + at + dur);
+  o.connect(g).connect(c.destination); o.start(c.currentTime + at); o.stop(c.currentTime + at + dur); }
+function tickSound() { beep(900, 0, .04, .05, "square"); }
+function jingle() { const E = 659, G = 784, C = 523, D = 587;
+  [[E,0],[E,.2],[E,.4],[E,.8],[E,1],[E,1.2],[E,1.6],[G,1.8],[C,2],[D,2.2],[E,2.4]].forEach(([f, t], i) => beep(f, t, i === 10 ? .8 : .3, .18)); }
+
+// ---------- Đồng hồ: đến giờ thì tải lại danh sách và quay ----------
+let today = dayKey(), firing = false;
+async function tick() {
+  if (dayKey() !== today) { today = dayKey(); renderWinners([]); await refresh(); }
+  const now = new Date(), [h, m] = cfg.spinTime.split(":").map(Number);
+  const target = new Date(now); target.setHours(h, m, 0, 0);
+  const done = saved() || demoDone === today;
+  let msg;
+  if (err) msg = "⚠ " + err;
+  else if (spinning) msg = "Đang quay...";
+  else if (done) msg = `Đã quay hôm nay. Lần quay tiếp theo: ${cfg.spinTime} sáng mai.`;
+  else if (now < target) {
+    const s = Math.floor((target - now) / 1000);
+    msg = `Còn <span id="countdown">${pad(Math.floor(s / 3600))}:${pad(Math.floor(s % 3600 / 60))}:${pad(s % 60)}</span> nữa đến giờ quay ${cfg.spinTime}`;
+  } else msg = "Đến giờ quay!";
+  if (isDemo && !err) msg += " · đang dùng danh sách mẫu, chưa gắn link Sheet";
+  $("status").innerHTML = msg;
+  if (!done && !spinning && !firing && now >= target) {
+    firing = true;
+    await refresh();               // lấy danh sách mới nhất ngay trước khi quay
+    if (names.length) await runSpin(true);
+    firing = false;
+  }
+}
+
+// ---------- Nút bấm ----------
+$("inpUrl").value = cfg.sheetUrl; $("inpTime").value = cfg.spinTime; $("inpN").value = cfg.winners;
+$("btnSave").onclick = async () => {
+  cfg.sheetUrl = $("inpUrl").value.trim();
+  cfg.spinTime = $("inpTime").value || "08:00";
+  cfg.winners = Math.max(1, parseInt($("inpN").value) || 1);
+  localStorage.setItem("vq-cfg", JSON.stringify(cfg));
+  await refresh();
+};
+$("btnReload").onclick = refresh;
+$("btnTest").onclick = () => runSpin(false);
+$("btnReset").onclick = () => {
+  if (!confirm("Xóa kết quả hôm nay trên máy này và quay lại?")) return;
+  localStorage.removeItem("vq-result-" + dayKey()); demoDone = ""; renderWinners([]);
+};
+
+(async () => { await refresh(); showSaved(); tick(); setInterval(tick, 1000); })();
+</script>
+</body>
+</html>
