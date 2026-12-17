@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vòng quay lì xì Noel</title>
+<title>Vòng quay Noel may mắn TT KD Online</title>
 <style>
   :root { --bg:#14603a; --bg2:#05241a; --gold:#f6c453; --cream:#fff6e0; --ink:#3a0a0c; }
   * { box-sizing: border-box; }
@@ -11,14 +11,15 @@
          color:var(--cream); background: radial-gradient(circle at 50% 20%, var(--bg), var(--bg2)); }
   header, main { position:relative; z-index:1; }
   header { text-align:center; padding:18px 16px 8px; }
-  h1 { margin:0; font-size:clamp(26px,4vw,42px); color:var(--gold); letter-spacing:.5px; }
+  h1 { margin:0; font-size:clamp(22px,3.1vw,44px); text-shadow:0 3px 0 rgba(0,0,0,.35); color:var(--gold); letter-spacing:.5px; }
   #status { margin-top:8px; font-size:17px; min-height:24px; }
   #countdown { font-variant-numeric: tabular-nums; font-weight:700; color:var(--gold); }
-  #player { margin:10px auto 0; display:none; width:fit-content; max-width:92vw; padding:8px 22px; border-radius:999px;
+  #player { margin:10px auto 0; visibility:hidden; min-height:62px; width:fit-content; max-width:92vw; padding:8px 22px; border-radius:999px;
             background:var(--cream); color:var(--ink); font-size:clamp(18px,2.6vw,26px); font-weight:800; border:3px solid var(--gold); }
   #player small { display:block; font-size:13px; font-weight:500; opacity:.8; }
-  main { display:flex; flex-wrap:wrap; gap:28px; justify-content:center; align-items:flex-start; padding:16px; }
-  .wheel-wrap { position:relative; width:min(92vw, 1080px, max(540px, calc(100vh - 185px))); aspect-ratio:1; margin-top:14px; }
+  main { display:grid; grid-template-columns:minmax(280px,360px) auto minmax(280px,360px); gap:36px; justify-content:center; align-items:center; padding:8px 16px 16px; }
+  @media (max-width: 1150px) { main { grid-template-columns:1fr; justify-items:center; } .wheel-wrap { order:-1; } aside { width:min(92vw,440px); } }
+  .wheel-wrap { position:relative; width:min(92vw, 864px, max(432px, calc((100vh - 185px) * .8))); aspect-ratio:1; margin-top:20px; }
   #wheel { width:100%; height:100%; display:block; border-radius:50%;
            box-shadow:0 0 0 10px var(--gold), 0 0 0 14px #a8781c, 0 18px 50px rgba(0,0,0,.5); }
   .pointer { position:absolute; left:50%; top:-22px; transform:translateX(-50%); width:0; height:0;
@@ -27,11 +28,11 @@
   .hub { position:absolute; left:50%; top:50%; width:16%; aspect-ratio:1; transform:translate(-50%,-50%);
          border-radius:50%; background:var(--cream); border:5px solid var(--gold); z-index:2;
          display:grid; place-items:center; font-size:clamp(26px,5vw,48px); }
-  aside { width:min(92vw,360px); }
+  aside .card:last-child { margin-bottom:0; }
   .card { background:rgba(0,0,0,.25); border:1px solid rgba(246,196,83,.35); border-radius:14px; padding:16px; margin-bottom:16px; }
   .card h2 { margin:0 0 10px; font-size:16px; color:var(--gold); }
   .card h2 span { font-weight:400; }
-  #turns { margin:0; padding:0; list-style:none; max-height:300px; overflow:auto; }
+  #turns { margin:0; padding:0; list-style:none; max-height:52vh; overflow:auto; }
   #turns li { display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px dashed rgba(255,246,224,.2); font-size:15px; }
   #turns li small { display:block; font-size:12px; opacity:.7; }
   #turns li b { white-space:nowrap; color:var(--gold); font-size:17px; }
@@ -71,7 +72,9 @@
              filter:drop-shadow(0 6px 8px rgba(0,0,0,.4)); animation:bob 3s ease-in-out infinite alternate; }
   .sticker:nth-of-type(even) { animation-duration:3.8s; animation-direction:alternate-reverse; }
   @keyframes bob { from { transform:translateY(-8px) rotate(-8deg); } to { transform:translateY(8px) rotate(8deg); } }
-  @media (max-width: 1100px) { .sticker { display:none; } }
+  @media (max-width: 1560px) { .sticker { display:none; } }
+  #btnMusic { position:fixed; top:38px; right:16px; z-index:6; border-radius:999px; padding:8px 16px; }
+  #btnMusic.off { animation:blink 1s infinite alternate; }
   .wheel-wrap.spinning .hub { animation:wiggle .35s linear infinite; }
   @keyframes wiggle { 0%,100% { transform:translate(-50%,-50%) rotate(-12deg); } 50% { transform:translate(-50%,-50%) rotate(12deg); } }
   .wheel-wrap.win #wheel { animation:glow .5s ease-in-out infinite alternate; }
@@ -89,20 +92,16 @@
 <div class="sticker" style="right:4%;top:58%">🎁</div>
 <div class="sticker" style="left:3%;bottom:4%">🎄</div>
 <div class="sticker" style="right:3%;bottom:5%">🔔</div>
+<button id="btnMusic" class="off">🔔 Bấm để bật nhạc</button>
 <header>
-  <h1>🎄 Vòng quay lì xì Noel 🎄</h1>
+  <h1>🎄 VÒNG QUAY NOEL MAY MẮN TT KD ONLINE 🎄</h1>
   <div id="status"></div>
   <div id="player"></div>
 </header>
 <main>
-  <div class="wheel-wrap">
-    <div class="pointer"></div>
-    <canvas id="wheel" width="1080" height="1080"></canvas>
-    <div class="hub">🎅</div>
-  </div>
   <aside>
     <div class="card">
-      <h2>Lượt bốc hôm nay (<span id="count">0</span>)<span id="listDate"></span></h2>
+      <h2>Danh sách được quay hôm nay (<span id="count">0</span>)<span id="listDate"></span></h2>
       <ul id="turns"></ul>
       <div class="row" style="margin-top:12px">
         <button id="btnSkip" style="display:none">Xem luôn kết quả</button>
@@ -110,6 +109,13 @@
         <button class="ghost" id="btnTest">Quay thử</button>
       </div>
     </div>
+  </aside>
+  <div class="wheel-wrap">
+    <div class="pointer"></div>
+    <canvas id="wheel" width="1080" height="1080"></canvas>
+    <div class="hub">🎅</div>
+  </div>
+  <aside>
     <div class="card">
       <h2>Lì xì còn lại</h2>
       <div id="pool"></div>
@@ -300,8 +306,8 @@ function announce(label, name, prize, big) {
 }
 function setPlayer(t, i) {
   const p = $("player");
-  if (!t) { p.style.display = "none"; return; }
-  p.style.display = "block"; p.textContent = `Lượt ${i + 1}/${today.length}: ${t.name}`;
+  if (!t) { p.style.visibility = "hidden"; return; }
+  p.style.visibility = "visible"; p.textContent = `Lượt ${i + 1}/${today.length}: ${t.name}`;
   const s = document.createElement("small"); s.textContent = t.why; p.appendChild(s);
 }
 function setButtons() { for (const b of ["btnReload", "btnTest"]) $(b).disabled = spinning; $("btnSkip").style.display = spinning && today.length > 1 ? "" : "none"; }
@@ -340,7 +346,7 @@ function fit() { fx.width = innerWidth; fx.height = innerHeight; }
 addEventListener("resize", fit); fit();
 for (let i = 0; i < (calm ? 0 : 90); i++) flakes.push({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 1 + Math.random() * 3.5, v: .4 + Math.random() * 1.2, w: Math.random() * 6.28 });
 function celebrate(big) {
-  jingle();
+  fanfare(big);
   const cols = ["#f6c453", "#c8102e", "#1b9a55", "#ffffff", "#ff7aa2"], emo = ["🧧", "⭐", "🎄", "🔔", "❄️", "🍬", "🎁", "💰"];
   const shoot = (x, y) => { for (let i = 0; i < 90; i++) { const an = Math.random() * 6.28, sp = 4 + Math.random() * 11;
     bits.push({ x, y, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp - 5, g: .22, r: Math.random() * 6.28, vr: (Math.random() - .5) * .4, s: 6 + Math.random() * 8, c: cols[i % cols.length], life: 260 }); } };
@@ -368,14 +374,73 @@ $("lights").innerHTML = Array.from({ length: 28 }, (_, i) => `<i style="--c:${["
 // Âm thanh: trình duyệt chỉ cho phát sau khi có người bấm vào trang ít nhất một lần
 let ac = null;
 function audio() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch (e) {} return ac && ac.state === "running" ? ac : null; }
-addEventListener("pointerdown", audio);
+addEventListener("pointerdown", e => { if (e.target.id === "btnMusic") return; audio(); if (ac && wantMusic) ac.resume().then(startMusic); });
 function beep(freq, at, dur, vol, type) { const c = audio(); if (!c) return;
   const o = c.createOscillator(), g = c.createGain(); o.type = type || "triangle"; o.frequency.value = freq;
   g.gain.setValueAtTime(vol, c.currentTime + at); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + at + dur);
   o.connect(g).connect(c.destination); o.start(c.currentTime + at); o.stop(c.currentTime + at + dur); }
 function tickSound() { beep(900, 0, .04, .05, "square"); }
-function jingle() { const E = 659, G = 784, C = 523, D = 587;
-  [[E,0],[E,.2],[E,.4],[E,.8],[E,1],[E,1.2],[E,1.6],[G,1.8],[C,2],[D,2.2],[E,2.4]].forEach(([f, t], i) => beep(f, t, i === 10 ? .8 : .3, .18)); }
+
+// ---------- Nhạc nền: Jingle Bells (bài dân gian, tự tổng hợp bằng WebAudio, không dùng file nhạc) ----------
+const NOTE = { C2: 65.41, D2: 73.42, F2: 87.31, G2: 98, A2: 110, C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, "F#3": 185, G3: 196, A3: 220, B3: 246.94, C4: 261.63,
+               C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, C6: 1046.5, E6: 1318.5, G6: 1568 };
+const BEAT = 0.29;
+const B = { a: [["E5",1],["E5",1],["E5",2]], b: [["E5",1],["G5",1],["C5",1.5],["D5",.5]], c: [["E5",4]], d: [["F5",1],["F5",1],["F5",1.5],["F5",.5]],
+            e: [["F5",1],["E5",1],["E5",1],["E5",.5],["E5",.5]], f: [["E5",1],["D5",1],["D5",1],["E5",1]], g: [["D5",2],["G5",2]], h: [["G5",1],["G5",1],["F5",1],["D5",1]], i: [["C5",4]] };
+const SONG = "a a b c d e f g a a b c d e h i".split(" ").map(k => B[k]);
+const CHORDS = [["C2","C3","E3","G3"],["C2","C3","E3","G3"],["C2","C3","E3","G3"],["C2","C3","E3","G3"],["F2","C3","F3","A3"],["C2","C3","E3","G3"],["D2","D3","F#3","A3"],["G2","D3","G3","B3"],
+                ["C2","C3","E3","G3"],["C2","C3","E3","G3"],["C2","C3","E3","G3"],["C2","C3","E3","G3"],["F2","C3","F3","A3"],["C2","C3","E3","G3"],["G2","D3","G3","B3"],["C2","C3","E3","G3"]];
+let bus = null, noiseBuf = null, started = false, wantMusic = true, musicOn = true;
+function tone(f, t, dur, vol, type, cut) {
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .015); g.gain.setValueAtTime(vol * .8, t + dur * .6); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  let out = g; if (cut) { const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = cut; g.connect(lp); out = lp; }
+  o.connect(g); out.connect(bus); o.start(t); o.stop(t + dur + .02);
+}
+function hit(t, dur, vol, hp) {      // tiếng trống, chuông lắc từ nhiễu trắng
+  const n = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(); n.buffer = noiseBuf;
+  f.type = "highpass"; f.frequency.value = hp; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  n.connect(f).connect(g).connect(bus); n.start(t); n.stop(t + dur + .02);
+}
+function kick(t) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + .12);
+  g.gain.setValueAtTime(.9, t); g.gain.exponentialRampToValueAtTime(.001, t + .16); o.connect(g).connect(bus); o.start(t); o.stop(t + .18); }
+function scheduleLoop(t0) {
+  let t = t0;
+  SONG.forEach((bar, bi) => {
+    let mt = t;
+    for (const [n, len] of bar) { const d = len * BEAT;     // kèn chính: răng cưa + vuông thấp một quãng tám cho dày tiếng
+      tone(NOTE[n], mt, d * .92, .2, "sawtooth", 2600); tone(NOTE[n] / 2, mt, d * .92, .1, "square", 1800); mt += d; }
+    const [root, ...tri] = CHORDS[bi].map(k => NOTE[k]);
+    for (let b = 0; b < 4; b++) { const bt = t + b * BEAT;
+      if (b % 2 === 0) { kick(bt); tone(b === 0 ? root : root * 1.5, bt, BEAT * .9, .32, "triangle"); }
+      else { hit(bt, .12, .28, 1800); for (const f of tri) tone(f, bt, BEAT * .45, .06, "square", 2200); }
+      hit(bt, .05, .16, 7000); hit(bt + BEAT / 2, .04, .09, 7000);   // chuông lắc
+    }
+    t += 4 * BEAT;
+  });
+  setTimeout(() => scheduleLoop(t), Math.max(0, (t - ac.currentTime - 1.5) * 1000));
+}
+function startMusic() {
+  if (started || !audio()) return;
+  started = true;
+  bus = ac.createGain(); bus.gain.value = musicOn ? .5 : 0; bus.connect(ac.destination);
+  noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+  const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  scheduleLoop(ac.currentTime + .1); musicBtn();
+}
+function musicBtn() { const b = $("btnMusic"), on = started && musicOn; b.textContent = on ? "🔊 Nhạc đang bật" : started ? "🔇 Nhạc đang tắt" : "🔔 Bấm để bật nhạc"; b.classList.toggle("off", !started); }
+$("btnMusic").onclick = () => {
+  if (!started) { wantMusic = musicOn = true; audio(); if (ac) ac.resume().then(startMusic); return; }
+  musicOn = !musicOn; bus.gain.setTargetAtTime(musicOn ? .5 : 0, ac.currentTime, .05); musicBtn();
+};
+function fanfare(big) {              // kèn mừng khi trúng; nhạc nền nhỏ lại một lúc cho nổi
+  const c = audio(); if (!c) return;
+  if (bus && musicOn) { bus.gain.setTargetAtTime(.15, c.currentTime, .05); bus.gain.setTargetAtTime(.5, c.currentTime + (big ? 3.2 : 1.8), .3); }
+  const seq = big ? ["C5","E5","G5","C6","G5","C6","E6","G6"] : ["C5","E5","G5","C6"];
+  seq.forEach((n, i) => { beep(NOTE[n], i * .11, .22, .22, "sawtooth"); beep(NOTE[n] / 2, i * .11, .22, .12, "square"); });
+  const end = seq.length * .11;
+  for (const n of (big ? ["C5","E5","G5","C6","E6"] : ["C5","E5","G5","C6"])) beep(NOTE[n], end, big ? 1.4 : .9, .14, "sawtooth");
+}
 
 // ---------- Đồng hồ: đến giờ thì tải sheet và chạy các lượt bốc ----------
 let curDay = dayKey(), firing = false, firedFor = "";
