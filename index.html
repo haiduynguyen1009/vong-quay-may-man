@@ -61,6 +61,35 @@
   .stk span { display:inline-block; animation:jump .6s ease-in-out infinite alternate; }
   .stk span:nth-child(2) { animation-delay:.2s; } .stk span:nth-child(3) { animation-delay:.4s; }
   @keyframes jump { from { transform:translateY(0) rotate(-10deg); } to { transform:translateY(-18px) rotate(10deg); } }
+  /* ---- Hiệu ứng theo mệnh giá: lv1 = 20K ... lv5 = 200K ---- */
+  #banner { overflow:hidden; }
+  #bnBox { position:relative; z-index:1; }
+  #bnTag { font-weight:900; font-size:clamp(16px,2.4vw,26px); margin:-6px 0 14px; color:#b3131b; letter-spacing:.5px; }
+  #bnTag:empty { display:none; }
+  #banner.lv1 #bnPrize { font-size:clamp(34px,6vw,56px); animation:none; }
+  #banner.lv1 .stk span { animation-duration:1s; }
+  #banner.lv3 #bnBox { box-shadow:0 0 40px 10px rgba(246,196,83,.55); }
+  #banner.lv4 #bnBox { background:linear-gradient(#fffbe8,#ffe39a); border-color:#ffd24d; border-width:8px; padding:34px 56px;
+                       box-shadow:0 0 70px 25px rgba(246,196,83,.85); animation:pop .4s ease-out, pulse .7s ease-in-out .4s infinite alternate; }
+  #banner.lv4 #bnPrize { font-size:clamp(52px,10vw,96px); }
+  #banner.lv5 { background:rgba(20,0,30,.82); }
+  #banner.lv5::before { content:""; position:absolute; left:50%; top:50%; width:220vmax; height:220vmax; margin:-110vmax;
+                        background:repeating-conic-gradient(rgba(255,215,90,.34) 0 9deg, transparent 9deg 18deg); animation:rays 14s linear infinite; }
+  #banner.lv5 #bnBox { background:linear-gradient(135deg,#fff7d1,#ffd24d 45%,#fff7d1 60%,#ffb84d); border-width:10px; padding:40px 64px;
+                       animation:pop .4s ease-out, rainbow 1.2s linear infinite, pulse .5s ease-in-out .4s infinite alternate; }
+  #banner.lv5 #bnPrize { font-size:clamp(64px,13vw,130px); color:#8a0f8f; text-shadow:0 0 24px #fff, 0 4px 0 #ffd24d; }
+  #banner.lv5 #bnTag { color:#8a0f8f; font-size:clamp(20px,3vw,34px); }
+  #banner.lv5 .stk { font-size:clamp(52px,9vw,88px); }
+  @keyframes pulse { from { transform:scale(1); } to { transform:scale(1.05); } }
+  @keyframes rays { to { transform:rotate(360deg); } }
+  @keyframes rainbow { 0% { border-color:#ff4d4d; box-shadow:0 0 90px 35px #ff4d4d; } 25% { border-color:#ffd24d; box-shadow:0 0 90px 35px #ffd24d; }
+                       50% { border-color:#4dff88; box-shadow:0 0 90px 35px #4dff88; } 75% { border-color:#4dc3ff; box-shadow:0 0 90px 35px #4dc3ff; }
+                       100% { border-color:#ff4d4d; box-shadow:0 0 90px 35px #ff4d4d; } }
+  body.flash::after { content:""; position:fixed; inset:0; background:#fff3b0; pointer-events:none; z-index:30; animation:flash .8s ease-out forwards; }
+  @keyframes flash { from { opacity:.95; } to { opacity:0; } }
+  body.shake main, body.shake header { animation:shake .45s linear 4; }
+  @keyframes shake { 0%,100% { transform:translate(0,0); } 20% { transform:translate(-10px,6px); } 40% { transform:translate(9px,-7px); } 60% { transform:translate(-7px,-5px); } 80% { transform:translate(8px,6px); } }
+  @media (prefers-reduced-motion: reduce) { body.shake main, body.shake header, #banner.lv5::before, #bnBox { animation:none !important; } }
   /* ---- Noel ---- */
   #fx { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:20; }
   .lights { display:flex; justify-content:space-around; padding:0 8px; height:26px; border-top:3px solid #0b3a24; }
@@ -134,7 +163,7 @@
 </main>
 <div id="banner"><div id="bnBox">
   <div class="stk"><span>🎅</span><span>🧧</span><span>🦌</span></div>
-  <div id="bnLabel"></div><div id="bnName"></div><b id="bnPrize"></b>
+  <div id="bnLabel"></div><div id="bnName"></div><b id="bnPrize"></b><div id="bnTag"></div>
   <button id="bnClose">Tiếp tục</button>
 </div></div>
 
@@ -295,13 +324,19 @@ function spinTo(i) {
   });
 }
 const segOf = k => { const c = SEGS.map((v, i) => v === k ? i : -1).filter(i => i >= 0); return c[Math.floor(Math.random() * c.length)]; };
-function announce(label, name, prize, big) {
+const LEVEL = { 20000: 1, 30000: 2, 50000: 3, 100000: 4, 200000: 5 };
+const TAGS = ["", "", "", "🎉 Ngon lành!", "💰 LÌ XÌ TO! 💰", "👑 TRÙM LÌ XÌ HÔM NAY 👑"];
+const STK = ["", "🎅🧧🦌", "🎅🧧🦌", "🎅🎁🦌", "🤑💰🎅", "👑💎🌟"];
+const SHOW_MS = [0, 4000, 4500, 5500, 8000, 11000];
+function announce(label, name, value, lv) {
   return new Promise(res => {
-    $("bnLabel").textContent = label; $("bnName").textContent = name; $("bnPrize").textContent = prize; $("banner").classList.add("show");
+    $("bnLabel").textContent = label; $("bnName").textContent = name; $("bnPrize").textContent = money(value); $("bnTag").textContent = TAGS[lv];
+    document.querySelectorAll("#banner .stk span").forEach((sp, i) => sp.textContent = [...STK[lv]][i]);
+    const bn = $("banner"); bn.className = "show lv" + lv;
     const wrap = document.querySelector(".wheel-wrap"); wrap.classList.add("win");
-    celebrate(big);
-    const close = () => { $("banner").classList.remove("show"); wrap.classList.remove("win"); clearTimeout(t); res(); };
-    const t = setTimeout(close, big ? 8000 : 5000); $("bnClose").onclick = close;
+    const stop = celebrate(lv);
+    const close = () => { bn.className = ""; wrap.classList.remove("win"); clearTimeout(t); stop(); res(); };
+    const t = setTimeout(close, SHOW_MS[lv]); $("bnClose").onclick = close;
   });
 }
 function setPlayer(t, i) {
@@ -322,7 +357,7 @@ async function runDay() {
     await spinTo(segOf(t.prize / 1000));
     if (skip) break;
     shown = i + 1; render();
-    await announce(WISHES[i % WISHES.length], t.name, money(t.prize), t.prize >= 100000);
+    await announce(WISHES[i % WISHES.length], t.name, t.prize, LEVEL[t.prize]);
   }
   shown = today.length; spinning = false; skip = false;
   if (!isDemo) localStorage.setItem(doneKey(), "1"); else demoDone = dayKey();
@@ -334,7 +369,7 @@ async function testSpin() {
   spinning = true; setButtons();
   const k = SEGS[Math.floor(Math.random() * SEGS.length)];
   await spinTo(segOf(k));
-  await announce("Quay thử thôi, chưa tính nha", "Lì xì mẫu", money(k * 1000), k >= 100);
+  await announce("Quay thử thôi, chưa tính nha", "Lì xì mẫu", k * 1000, LEVEL[k * 1000]);
   spinning = false; setButtons();
 }
 
@@ -345,16 +380,31 @@ let flakes = [], bits = [];
 function fit() { fx.width = innerWidth; fx.height = innerHeight; }
 addEventListener("resize", fit); fit();
 for (let i = 0; i < (calm ? 0 : 90); i++) flakes.push({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 1 + Math.random() * 3.5, v: .4 + Math.random() * 1.2, w: Math.random() * 6.28 });
-function celebrate(big) {
-  fanfare(big);
-  const cols = ["#f6c453", "#c8102e", "#1b9a55", "#ffffff", "#ff7aa2"], emo = ["🧧", "⭐", "🎄", "🔔", "❄️", "🍬", "🎁", "💰"];
-  const shoot = (x, y) => { for (let i = 0; i < 90; i++) { const an = Math.random() * 6.28, sp = 4 + Math.random() * 11;
-    bits.push({ x, y, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp - 5, g: .22, r: Math.random() * 6.28, vr: (Math.random() - .5) * .4, s: 6 + Math.random() * 8, c: cols[i % cols.length], life: 260 }); } };
-  shoot(innerWidth * .5, innerHeight * .4);
-  if (big) { setTimeout(() => shoot(innerWidth * .2, innerHeight * .3), 350); setTimeout(() => shoot(innerWidth * .8, innerHeight * .3), 700);
-             setTimeout(() => shoot(innerWidth * .35, innerHeight * .6), 1200); setTimeout(() => shoot(innerWidth * .65, innerHeight * .6), 1500); }
-  for (let i = 0; i < (big ? 60 : 22); i++) bits.push({ x: Math.random() * innerWidth, y: -40 - Math.random() * innerHeight * .8, vx: (Math.random() - .5) * 1.5, vy: 2.5 + Math.random() * 3, g: .02,
-    r: 0, vr: (Math.random() - .5) * .08, s: 26 + Math.random() * 22, e: emo[i % emo.length], life: 520 });
+function celebrate(lv) {         // lv 1..5, càng cao càng nhiều pháo, mưa quà, chớp sáng, rung màn hình
+  fanfare(lv);
+  const cols = lv >= 4 ? ["#ffd24d", "#fff3b0", "#f6c453", "#ffffff", "#ffb84d", "#ff4d4d"] : ["#f6c453", "#c8102e", "#1b9a55", "#ffffff", "#ff7aa2"];
+  const emo = [[], ["❄️", "🎄", "🍬"], ["🧧", "⭐", "🎄", "🔔", "❄️", "🍬"], ["🧧", "⭐", "🎁", "🔔", "🎉", "🍬"], ["💰", "🪙", "🧧", "💵", "⭐", "🎉"], ["💰", "🪙", "💎", "👑", "🌟", "💵", "🧧", "🎆"]][lv];
+  const W = innerWidth, H = innerHeight, timers = [];
+  const shoot = (x, y, n, pow) => { for (let i = 0; i < n; i++) { const an = Math.random() * 6.28, sp = (3 + Math.random() * 10) * pow;
+    bits.push({ x, y, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp - 5, g: .22, r: Math.random() * 6.28, vr: (Math.random() - .5) * .4, s: (6 + Math.random() * 8) * (lv >= 4 ? 1.3 : 1), c: cols[i % cols.length], life: 260 }); } };
+  const rain = n => { for (let i = 0; i < n; i++) bits.push({ x: Math.random() * W, y: -40 - Math.random() * H * .8, vx: (Math.random() - .5) * 1.5, vy: 2.5 + Math.random() * 3, g: .02,
+    r: 0, vr: (Math.random() - .5) * .08, s: (24 + Math.random() * 22) * (lv === 5 ? 1.4 : 1), e: emo[i % emo.length], life: 520 }); };
+  const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+  shoot(W * .5, H * .4, [0, 40, 80, 100, 130, 160][lv], lv >= 4 ? 1.3 : 1);
+  rain([0, 6, 16, 30, 60, 90][lv]);
+  if (lv >= 3) { later(350, () => shoot(W * .2, H * .3, 90, 1)); later(700, () => shoot(W * .8, H * .3, 90, 1)); }
+  if (lv >= 4) {
+    document.body.classList.add("flash"); later(900, () => document.body.classList.remove("flash"));
+    later(1100, () => shoot(W * .35, H * .65, 120, 1.3)); later(1500, () => shoot(W * .65, H * .65, 120, 1.3)); later(2200, () => rain(50));
+  }
+  if (lv === 5) {                // pháo hoa bắn liên tục, mưa kim cương nhiều đợt, rung màn hình
+    document.body.classList.add("shake"); later(2000, () => document.body.classList.remove("shake"));
+    const fw = setInterval(() => shoot(W * (.1 + Math.random() * .8), H * (.12 + Math.random() * .5), 110, 1.2), 380);
+    const rn = setInterval(() => rain(40), 1600);
+    later(2600, () => { document.body.classList.add("flash"); later(900, () => document.body.classList.remove("flash")); });
+    timers.push(fw, rn);
+  }
+  return () => { timers.forEach(t => { clearTimeout(t); clearInterval(t); }); document.body.classList.remove("flash", "shake"); };
 }
 (function loop() {
   fc.clearRect(0, 0, fx.width, fx.height);
@@ -433,13 +483,26 @@ $("btnMusic").onclick = () => {
   if (!started) { wantMusic = musicOn = true; audio(); if (ac) ac.resume().then(startMusic); return; }
   musicOn = !musicOn; bus.gain.setTargetAtTime(musicOn ? .5 : 0, ac.currentTime, .05); musicBtn();
 };
-function fanfare(big) {              // kèn mừng khi trúng; nhạc nền nhỏ lại một lúc cho nổi
+function fanfare(lv) {               // kèn mừng dài và dày dần theo cấp; nhạc nền nhỏ lại cho kèn nổi
   const c = audio(); if (!c) return;
-  if (bus && musicOn) { bus.gain.setTargetAtTime(.15, c.currentTime, .05); bus.gain.setTargetAtTime(.5, c.currentTime + (big ? 3.2 : 1.8), .3); }
-  const seq = big ? ["C5","E5","G5","C6","G5","C6","E6","G6"] : ["C5","E5","G5","C6"];
-  seq.forEach((n, i) => { beep(NOTE[n], i * .11, .22, .22, "sawtooth"); beep(NOTE[n] / 2, i * .11, .22, .12, "square"); });
-  const end = seq.length * .11;
-  for (const n of (big ? ["C5","E5","G5","C6","E6"] : ["C5","E5","G5","C6"])) beep(NOTE[n], end, big ? 1.4 : .9, .14, "sawtooth");
+  const len = [0, .9, 1.4, 2.2, 3.6, 6.5][lv];
+  if (bus && musicOn) { bus.gain.setTargetAtTime(.12, c.currentTime, .05); bus.gain.setTargetAtTime(.5, c.currentTime + len, .3); }
+  const seq = [[], ["C5","E5","G5"], ["C5","E5","G5","C6"], ["C5","E5","G5","C6","G5","C6"], ["C5","E5","G5","C6","G5","C6","E6","G6"],
+               ["C5","E5","G5","C6","E5","G5","C6","E6","G5","C6","E6","G6"]][lv];
+  const step = lv === 5 ? .1 : .11, vol = .14 + lv * .02;
+  seq.forEach((n, i) => { beep(NOTE[n], i * step, .22, vol, "sawtooth"); if (lv >= 2) beep(NOTE[n] / 2, i * step, .22, vol * .5, "square"); });
+  let end = seq.length * step;
+  const chord = lv >= 4 ? ["C5","E5","G5","C6","E6"] : lv >= 2 ? ["C5","E5","G5","C6"] : ["C5","G5"];
+  for (const n of chord) beep(NOTE[n], end, [0, .5, .8, 1.1, 1.6, 1.2][lv], .12, "sawtooth");
+  if (lv >= 4) for (let i = 0; i < 8; i++) beep(70, i * step, .12, .5, "sine");                 // trống dồn
+  if (lv === 5) {                                                                                // hồi kèn thứ hai + trống + lấp lánh
+    end += 1.3;
+    for (let r = 0; r < 3; r++) for (const n of ["G5","C6","E6","G6"]) beep(NOTE[n], end + r * .35, .3, .13, "sawtooth");
+    for (let i = 0; i < 14; i++) beep(60, end + i * .075, .1, .55, "sine");
+    end += 1.1;
+    for (const n of ["C5","E5","G5","C6","E6","G6"]) { beep(NOTE[n], end, 2.6, .13, "sawtooth"); beep(NOTE[n] / 2, end, 2.6, .07, "square"); }
+    for (let i = 0; i < 26; i++) beep(1600 + Math.random() * 2400, end + i * .09, .12, .05, "triangle");
+  }
 }
 
 // ---------- Đồng hồ: đến giờ thì tải sheet và chạy các lượt bốc ----------
