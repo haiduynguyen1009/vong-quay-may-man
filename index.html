@@ -14,12 +14,22 @@
   h1 { margin:0; font-size:clamp(22px,3.1vw,44px); text-shadow:0 3px 0 rgba(0,0,0,.35); color:var(--gold); letter-spacing:.5px; }
   #status { margin-top:8px; font-size:17px; min-height:24px; }
   #countdown { font-variant-numeric: tabular-nums; font-weight:700; color:var(--gold); }
-  #player { margin:10px auto 0; visibility:hidden; min-height:62px; width:fit-content; max-width:92vw; padding:8px 22px; border-radius:999px;
+  #player { margin:10px auto 0; visibility:hidden; min-height:88px; width:fit-content; max-width:92vw; padding:8px 26px; border-radius:26px;
             background:var(--cream); color:var(--ink); font-size:clamp(18px,2.6vw,26px); font-weight:800; border:3px solid var(--gold); }
   #player small { display:block; font-size:13px; font-weight:500; opacity:.8; }
+  #player .ach { font-size:clamp(15px,1.7vw,21px); color:#b3131b; }
+  .bdg { display:inline-block; font-size:11px; font-weight:700; white-space:nowrap; padding:1px 8px; margin:3px 4px 0 0; border-radius:999px;
+         color:var(--gold); background:rgba(246,196,83,.16); border:1px solid rgba(246,196,83,.6); }
+  #player .bdg, #bnBadges .bdg { font-size:14px; color:#7a4a00; background:#ffe39a; border-color:#d9a528; }
+  #turns li b.got { cursor:pointer; }
+  #bnBadges:empty, #bnDeal:empty, #bnSub:empty { display:none; }
+  #bnDeal { font-size:clamp(15px,2vw,21px); font-weight:700; margin-top:8px; }
+  #bnSub { font-size:clamp(15px,1.9vw,20px); font-weight:800; margin:-6px 0 16px; }
+  #bnBox .row { justify-content:center; }
+  #bnBox button.ghost { color:var(--ink); border-color:rgba(58,10,12,.5); }
   main { display:grid; grid-template-columns:minmax(280px,360px) auto minmax(280px,360px); gap:36px; justify-content:center; align-items:center; padding:8px 16px 16px; }
   @media (max-width: 1150px) { main { grid-template-columns:1fr; justify-items:center; } .wheel-wrap { order:-1; } aside { width:min(92vw,440px); } }
-  .wheel-wrap { position:relative; width:min(92vw, 864px, max(432px, calc((100vh - 185px) * .8))); aspect-ratio:1; margin-top:20px; }
+  .wheel-wrap { position:relative; width:min(92vw, 864px, max(432px, calc((100vh - 215px) * .8))); aspect-ratio:1; margin-top:20px; }
   #wheel { width:100%; height:100%; display:block; border-radius:50%;
            box-shadow:0 0 0 10px var(--gold), 0 0 0 14px #a8781c, 0 18px 50px rgba(0,0,0,.5); }
   .pointer { position:absolute; left:50%; top:-22px; transform:translateX(-50%); width:0; height:0;
@@ -32,7 +42,7 @@
   .card { background:rgba(0,0,0,.25); border:1px solid rgba(246,196,83,.35); border-radius:14px; padding:16px; margin-bottom:16px; }
   .card h2 { margin:0 0 10px; font-size:16px; color:var(--gold); }
   .card h2 span { font-weight:400; }
-  #turns { margin:0; padding:0; list-style:none; max-height:26vh; overflow:auto; }
+  #turns { margin:0; padding:0; list-style:none; max-height:21vh; overflow:auto; }
   #turns li { display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px dashed rgba(255,246,224,.2); font-size:15px; }
   #turns li small { display:block; font-size:12px; opacity:.7; }
   #turns li b { white-space:nowrap; color:var(--gold); font-size:17px; }
@@ -191,8 +201,9 @@
 </main>
 <div id="banner"><div id="bnBox">
   <div class="stk"><span>🎅</span><span>🧧</span><span>🦌</span></div>
-  <div id="bnLabel"></div><div id="bnName"></div><b id="bnPrize"></b><div id="bnTag"></div>
-  <button id="bnClose">Tiếp tục</button>
+  <div id="bnLabel"></div><div id="bnName"></div><div id="bnBadges"></div><div id="bnDeal"></div>
+  <b id="bnPrize"></b><div id="bnTag"></div><div id="bnSub"></div>
+  <div class="row"><button class="ghost" id="bnCard">📸 Tải thiệp vinh danh</button><button id="bnClose">Tiếp tục</button></div>
 </div></div>
 
 <script>
@@ -273,27 +284,45 @@ function parseTable(tb) {
   const cDate = find(/ngày|date/), cName = find(/họ.*tên|tên|nhân viên|name/), cProd = find(/sản phẩm|loại|nhóm|product/), cAmt = find(/unc|số tiền|doanh số|giá trị/);
   const miss = [[cDate, "Ngày"], [cName, "Họ tên"], [cProd, "Sản phẩm"], [cAmt, "UNC"]].filter(x => x[0] < 0).map(x => x[1]);
   if (miss.length) throw new Error("Sheet thiếu cột: " + miss.join(", "));
-  return tb.rows.map((r, i) => ({ idx: i, date: cellDate(r.c[cDate]), name: String(r.c[cName]?.v ?? "").trim(),
+  return tb.rows.map((r, i) => ({ idx: i, date: cellDate(r.c[cDate]), name: String(r.c[cName]?.v ?? "").trim(), prod: String(r.c[cProd]?.v ?? "").trim(),
     kt: /kế toán|ke toan/i.test(String(r.c[cProd]?.v ?? "")), amt: Number(r.c[cAmt]?.v) || 0 })).filter(r => r.name && r.date);
 }
 function demoRows() {
   const d = new Date(); d.setDate(d.getDate() - 1); const y = dayKey(d);
   return [["Nguyễn Văn An", 1, 12e6], ["Trần Thị Bình", 0, 6e6], ["Lê Minh Châu", 1, 25e6], ["Nguyễn Văn An", 1, 10e6]]
-    .map(([name, kt, amt], idx) => ({ idx, date: y, name, kt: !!kt, amt }));
+    .map(([name, kt, amt], idx) => ({ idx, date: y, name, prod: kt ? "Kế toán" : "Hóa đơn", kt: !!kt, amt }));
 }
 
 // ---------- Tính lượt bốc theo thể lệ ----------
 function buildTurns(rows) {
   const out = [], sums = {};
   for (const r of rows) {
-    if (r.kt) { if (r.amt >= KT_MIN) out.push({ date: r.date, idx: r.idx, name: r.name, why: "Kế toán · UNC " + money(r.amt) }); }
+    if (r.kt) { if (r.amt >= KT_MIN) out.push({ date: r.date, idx: r.idx, name: r.name, amt: r.amt, prod: r.prod, why: "Kế toán · UNC " + money(r.amt) }); }
     else { const k = r.date + "|" + r.name; (sums[k] = sums[k] || { date: r.date, idx: r.idx, name: r.name, sum: 0 }).sum += r.amt; }
   }
-  for (const s of Object.values(sums)) if (s.sum >= HDKS_MIN) out.push({ date: s.date, idx: s.idx, name: s.name, why: "Hóa đơn + Ký số · tổng UNC " + money(s.sum) });
+  for (const s of Object.values(sums)) if (s.sum >= HDKS_MIN) out.push({ date: s.date, idx: s.idx, name: s.name, amt: s.sum, prod: "Hóa đơn + Ký số", total: true, why: "Hóa đơn + Ký số · tổng UNC " + money(s.sum) });
   out.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.idx - b.idx);
-  out.forEach((t, i) => t.prize = ENVELOPES[i] ?? 0);     // 0 = đã hết lì xì
+  const cnt = {};
+  out.forEach((t, i) => { t.prize = ENVELOPES[i] ?? 0; t.no = cnt[t.name] = (cnt[t.name] || 0) + 1; });     // prize 0 = đã hết lì xì; no = lượt bốc thứ mấy của người đó
   return out;
 }
+const deal = t => `${t.total ? "tổng " : ""}UNC ${money(t.amt)} · ${t.prod}`;
+// Danh hiệu tính theo UNC (công sức), không theo mệnh giá bốc được
+let badges = {}, weekTop = null;
+function buildBadges() {
+  badges = {}; weekTop = null; if (!dataDate) return;
+  const add = (n, b) => (badges[n] = badges[n] || []).push(b);
+  if (today[0]) add(today[0].name, "🌅 Mở hàng");                       // người có UNC đủ điều kiện đầu tiên trong ngày
+  const days = {}; for (const t of turns) (days[t.name] = days[t.name] || new Set()).add(t.date);
+  for (const n of new Set(today.map(t => t.name))) {                      // có lượt nhiều ngày liền
+    let k = 0; for (let i = allDates.length - 1; i >= 0 && days[n].has(allDates[i]); i--) k++;
+    if (k >= 2) add(n, `🔥 Chuỗi ${k} ngày`); }
+  const d = new Date(dataDate + "T00:00:00"); d.setDate(d.getDate() - (d.getDay() + 6) % 7); const mon = dayKey(d);
+  const wk = {}; for (const t of turns) if (t.date >= mon) wk[t.name] = (wk[t.name] || 0) + 1;
+  const mx = Math.max(0, ...Object.values(wk));                           // nhiều lượt nhất tuần, từ thứ Hai
+  if (mx >= 2) { weekTop = { n: mx, names: Object.keys(wk).filter(n => wk[n] === mx) }; weekTop.names.forEach(n => add(n, "🎯 Tay săn UNC")); }
+}
+function chips(box, name) { for (const b of badges[name] || []) { const s = document.createElement("span"); s.className = "bdg"; s.textContent = b; box.appendChild(s); } }
 let liveToday = [], allDates = [];
 async function refresh() {
   try {
@@ -308,8 +337,8 @@ async function refresh() {
     today = turns.filter(t => t.date === dataDate);
     used = turns.length - today.length;
     shown = localStorage.getItem(doneKey()) ? today.length : 0;
-    err = "";
-  } catch (e) { err = e.message; turns = []; today = []; used = 0; shown = 0; liveToday = []; allDates = []; }
+    buildBadges(); err = "";
+  } catch (e) { err = e.message; turns = []; today = []; used = 0; shown = 0; liveToday = []; allDates = []; badges = {}; weekTop = null; }
   render(); setButtons();
 }
 
@@ -322,7 +351,9 @@ function render() {
     const li = document.createElement("li"); if (spinning && i === shown) li.className = "now";
     const l = document.createElement("div"); l.textContent = `${i + 1}. ${t.name}`;
     const s = document.createElement("small"); s.textContent = t.why; l.appendChild(s);
-    const b = document.createElement("b"); b.textContent = i < shown ? (t.prize ? money(t.prize) : "Hết lì xì") : "🎁";
+    if (!today.slice(0, i).some(p => p.name === t.name)) chips(l, t.name);
+    const b = document.createElement("b"); b.textContent = i < shown ? (t.prize ? money(t.prize) + " 📸" : "Hết lì xì") : "🎁";
+    if (i < shown && t.prize) { b.className = "got"; b.title = "Tải thiệp vinh danh"; b.onclick = () => saveCard(t); }
     li.append(l, b); ul.appendChild(li);
   });
   const given = ENVELOPES.slice(0, Math.min(ENVELOPES.length, used + shown));
@@ -347,7 +378,9 @@ function renderExtras(rev) {
   const by = {}, fame = $("fame"); fame.textContent = "";
   for (const t of rev) { const p = by[t.name] = by[t.name] || { n: 0, sum: 0, days: new Set() }; p.n++; p.sum += t.prize; p.days.add(t.date); }
   const names = Object.keys(by);
-  if (!names.length) fame.textContent = "Chưa có ai bốc lì xì.";
+  if (today[0]) line(fame, "🌅 Mở hàng " + vnDate(dataDate).slice(0, 5), today[0].name);
+  if (weekTop) line(fame, "🎯 Tay săn UNC tuần", `${weekTop.names.join(", ")} · ${weekTop.n} lượt`);
+  if (!names.length) { if (!today[0]) fame.textContent = "Chưa có ai bốc lì xì."; }
   else {
     const dates = allDates.filter(d => d < dataDate || shown === today.length);
     const streak = n => { let k = 0; for (let i = dates.length - 1; i >= 0 && by[n].days.has(dates[i]); i--) k++; return k; };
@@ -401,25 +434,32 @@ function spinTo(i) {
 }
 const segOf = k => { const c = SEGS.map((v, i) => v === k ? i : -1).filter(i => i >= 0); return c[Math.floor(Math.random() * c.length)]; };
 const LEVEL = { 20000: 1, 30000: 2, 50000: 3, 100000: 4, 200000: 5 };
-const TAGS = ["", "", "", "🎉 Ngon lành!", "💰 LÌ XÌ TO! 💰", "👑 TRÙM LÌ XÌ HÔM NAY 👑"];
+const TAGS = ["", "🍀 Lộc đầu ngày, lấy may cho đơn tiếp theo", "🎄 Lộc Noel gõ cửa", "🎉 Ngon lành!", "💰 LÌ XÌ TO! 💰", "👑 TRÙM LÌ XÌ HÔM NAY 👑"];
 const STK = ["", "🎅🧧🦌", "🎅🧧🦌", "🎅🎁🦌", "🤑💰🎅", "👑💎🌟"];
 const SHOW_MS = [0, 4000, 4500, 5500, 8000, 11000];
-function announce(label, name, value, lv) {
+function announce(label, name, value, lv, t) {       // t = lượt bốc thật; quay thử thì không có
   return new Promise(res => {
+    $("bnBadges").textContent = ""; if (t) chips($("bnBadges"), name);
+    $("bnDeal").textContent = t ? `Thưởng cho ${deal(t)} ngày ${vnDate(t.date).slice(0, 5)}` : "";
+    $("bnSub").textContent = t ? (t.no === 1 ? "Lượt bốc đầu tiên của " : `Lượt bốc thứ ${t.no} của `) + name + " trong chương trình" : "";
+    $("bnCard").style.display = t ? "" : "none";
     $("bnLabel").textContent = label; $("bnName").textContent = name; $("bnPrize").textContent = money(value); $("bnTag").textContent = TAGS[lv];
     document.querySelectorAll("#banner .stk span").forEach((sp, i) => sp.textContent = [...STK[lv]][i]);
     const bn = $("banner"); bn.className = "show lv" + lv;
     const wrap = document.querySelector(".wheel-wrap"); wrap.classList.add("win");
     const stop = celebrate(lv);
-    const close = () => { bn.className = ""; wrap.classList.remove("win"); clearTimeout(t); stop(); res(); };
-    const t = setTimeout(close, SHOW_MS[lv]); $("bnClose").onclick = close;
+    const close = () => { bn.className = ""; wrap.classList.remove("win"); clearTimeout(tm); stop(); res(); };
+    const tm = setTimeout(close, SHOW_MS[lv]); $("bnClose").onclick = close;
+    $("bnCard").onclick = () => { clearTimeout(tm); saveCard(t); };       // đã bấm tải thiệp thì banner đứng lại, chờ bấm Tiếp tục
   });
 }
 function setPlayer(t, i, wait) {
   const p = $("player");
   if (!t) { p.style.visibility = "hidden"; return; }
-  p.style.visibility = "visible"; p.textContent = `Lượt ${i + 1}/${today.length}: ${t.name}`;
-  const s = document.createElement("small"); s.textContent = wait ? "Bấm nút QUAY! giữa vòng quay, hoặc phím cách" : t.why; p.appendChild(s);
+  p.style.visibility = "visible"; p.textContent = `Lượt ${i + 1}/${today.length}: ${t.name} `;
+  chips(p, t.name);
+  const a = document.createElement("div"); a.className = "ach"; a.textContent = `🏅 Ngày ${vnDate(t.date).slice(0, 5)} chốt ${deal(t)}`;
+  const s = document.createElement("small"); s.textContent = wait ? "Bấm nút QUAY! giữa vòng quay, hoặc phím cách" : "Cả nhà cổ vũ nào!"; p.append(a, s);
 }
 let session = false, auto = false, go = null;
 function setButtons() {
@@ -452,7 +492,7 @@ async function runDay() {
     await spinTo(segOf(t.prize / 1000));
     if (skip) break;
     shown = i + 1; render();
-    await announce(WISHES[i % WISHES.length], t.name, t.prize, LEVEL[t.prize]);
+    await announce(WISHES[i % WISHES.length], t.name, t.prize, LEVEL[t.prize], t);
   }
   shown = today.length; spinning = session = false; skip = false; auto = false; musicBack();
   if (!isDemo) localStorage.setItem(doneKey(), "1"); else demoDone = dayKey();
@@ -484,9 +524,36 @@ function photo() {
   const given = Math.min(ENVELOPES.length, used + shown);
   x.textAlign = "center"; x.fillStyle = "#f6c453"; x.font = "800 38px " + F; x.fillText(`Tổng lì xì sáng nay: ${money(sum)}`, W / 2, y + 60);
   x.fillStyle = "#fff6e0"; x.font = "500 26px " + F; x.fillText(`Kho còn ${ENVELOPES.length - given}/${ENVELOPES.length} bao. Hôm nay có UNC, sáng mai tới lượt bạn!`, W / 2, y + 108);
-  c.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `li-xi-noel-${dayKey()}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); });
+  savePng(c, `li-xi-noel-${dayKey()}.png`);
   return c;
 }
+function savePng(c, file) { c.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = file; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }); }
+// ---------- Thiệp vinh danh riêng từng người ----------
+function drawCard(t) {
+  const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d"), g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#14603a"); g.addColorStop(1, "#05241a");
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = "rgba(255,255,255,.7)"; for (let i = 0; i < 90; i++) { x.beginPath(); x.arc(Math.random() * W, Math.random() * H, 1 + Math.random() * 3, 0, 6.28); x.fill(); }
+  x.strokeStyle = "#f6c453"; x.lineWidth = 8; x.beginPath(); x.roundRect(36, 36, W - 72, H - 72, 36); x.stroke();
+  const F = '-apple-system, "Segoe UI", Arial, sans-serif', mid = W / 2;
+  const fitText = (s, y, size, weight, max) => { do x.font = `${weight} ${size}px ${F}`; while (x.measureText(s).width > max && (size -= 4) > 20); x.fillText(s, mid, y); };
+  x.textAlign = "center"; x.fillStyle = "#f6c453"; fitText("🎄 VÒNG QUAY NOEL MAY MẮN 🎄", 150, 50, 800, 920);
+  x.fillStyle = "#fff6e0"; x.font = "500 30px " + F; x.fillText("TT KD ONLINE", mid, 200);
+  x.fillStyle = "#f6c453"; x.font = "800 40px " + F; x.fillText("⭐  V I N H   D A N H  ⭐", mid, 330);
+  x.fillStyle = "#fff6e0"; fitText(t.name, 450, 88, 800, 940);
+  const bd = (badges[t.name] || []).join("   ·   ");
+  if (bd) { x.fillStyle = "#f6c453"; fitText(bd, 525, 36, 700, 940); }
+  x.fillStyle = "#fff6e0"; x.beginPath(); x.roundRect(90, 590, W - 180, 220, 28); x.fill();
+  x.fillStyle = "#3a0a0c"; x.font = "500 32px " + F; x.fillText(`Thành tích ngày ${vnDate(t.date)}`, mid, 665);
+  x.fillStyle = "#b3131b"; fitText(deal(t), 750, 52, 800, W - 240);
+  x.fillStyle = "#fff6e0"; x.font = "600 38px " + F; x.fillText("🧧 Lì xì Noel 🧧", mid, 920);
+  x.fillStyle = "#f6c453"; x.font = "800 130px " + F; x.fillText(money(t.prize), mid, 1070);
+  x.fillStyle = "#fff6e0"; x.font = "600 32px " + F; x.fillText(t.no === 1 ? "Lượt bốc đầu tiên trong chương trình" : `Lượt bốc thứ ${t.no} trong chương trình`, mid, 1150);
+  x.font = "500 26px " + F; x.globalAlpha = .85; x.fillText("Có UNC hôm nay, sáng mai tới lượt bạn!", mid, 1260);
+  return c;
+}
+const slug = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").replace(/[^a-z0-9]+/gi, "-").toLowerCase();
+function saveCard(t) { savePng(drawCard(t), `vinh-danh-${slug(t.name)}-${t.date}.png`); }
 $("btnPhoto").onclick = photo;
 $("btnAuto").onclick = () => { auto = true; setButtons(); go && go(); };
 async function testSpin() {
