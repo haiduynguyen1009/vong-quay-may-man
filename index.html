@@ -120,19 +120,9 @@
       <div class="hint" style="font-size:13px;opacity:.9;margin:0">
         Kế toán: mỗi UNC từ 10 triệu được 1 lượt bốc.<br>
         Hóa đơn + Ký số: tổng UNC trong ngày từ 5 triệu được 1 lượt bốc.<br>
-        Một ngày có nhiều UNC thì bốc nhiều lần. 128 lì xì, mệnh giá 20K đến 200K.
+        Một ngày có nhiều UNC thì bốc nhiều lần. 128 lì xì, mệnh giá 20K đến 200K.<br>
+        Bốc lúc 8h00 mỗi sáng cho UNC của ngày làm việc trước đó.
       </div>
-    </div>
-    <div class="card">
-      <h2>Cài đặt</h2>
-      <label>Link Google Sheet ghi UNC</label>
-      <input id="inpUrl" placeholder="https://docs.google.com/spreadsheets/d/...">
-      <label>Giờ quay</label><input id="inpTime" type="time">
-      <div class="row" style="margin-top:12px">
-        <button id="btnSave">Lưu</button>
-        <button class="ghost" id="btnReset">Quay lại hôm nay</button>
-      </div>
-      <div class="hint">Sheet cần chia sẻ "Bất kỳ ai có đường liên kết đều xem được", gồm các cột Ngày, Họ tên, Sản phẩm, UNC. Mỗi UNC một dòng, chỉ ghi thêm xuống dưới, không chèn hay xóa dòng của ngày cũ.</div>
     </div>
   </aside>
 </main>
@@ -157,7 +147,7 @@ const SEGS = [20, 50, 30, 100, 30, 20, 50, 30, 200, 30, 50, 20, 30, 50, 30, 20];
 const SEG_STYLE = { 20: ["#1b7a43", "#fff6e0"], 30: ["#fff6e0", "#3a0a0c"], 50: ["#c8102e", "#fff6e0"], 100: ["#f6c453", "#3a0a0c"], 200: ["#5b0f6b", "#ffe9a8"] };
 
 const $ = id => document.getElementById(id);
-const cfg = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem("vq-cfg") || "{}"));
+const cfg = DEFAULTS;   // muốn đổi link sheet hay giờ quay thì sửa DEFAULTS ở trên
 const pad = n => String(n).padStart(2, "0");
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const vnDate = d => d.split("-").reverse().join("/");
@@ -314,7 +304,7 @@ function setPlayer(t, i) {
   p.style.display = "block"; p.textContent = `Lượt ${i + 1}/${today.length}: ${t.name}`;
   const s = document.createElement("small"); s.textContent = t.why; p.appendChild(s);
 }
-function setButtons() { for (const b of ["btnReload", "btnTest", "btnSave", "btnReset"]) $(b).disabled = spinning; $("btnSkip").style.display = spinning && today.length > 1 ? "" : "none"; }
+function setButtons() { for (const b of ["btnReload", "btnTest"]) $(b).disabled = spinning; $("btnSkip").style.display = spinning && today.length > 1 ? "" : "none"; }
 
 // ---------- Chạy lần lượt các lượt bốc của ngày ----------
 async function runDay() {
@@ -413,18 +403,9 @@ async function tick() {
 }
 
 // ---------- Nút bấm ----------
-$("inpUrl").value = cfg.sheetUrl; $("inpTime").value = cfg.spinTime;
-$("btnSave").onclick = async () => {
-  cfg.sheetUrl = $("inpUrl").value.trim(); cfg.spinTime = $("inpTime").value || "08:00";
-  localStorage.setItem("vq-cfg", JSON.stringify(cfg)); firedFor = ""; await refresh();
-};
 $("btnReload").onclick = async () => { firedFor = ""; await refresh(); };
 $("btnTest").onclick = testSpin;
 $("btnSkip").onclick = () => { skip = true; $("bnClose").click(); };
-$("btnReset").onclick = async () => {
-  if (!confirm("Chạy lại phần bốc lì xì hôm nay trên máy này? Kết quả vẫn như cũ.")) return;
-  localStorage.removeItem(doneKey()); demoDone = ""; firedFor = ""; await refresh();
-};
 
 (async () => { draw(); await refresh(); tick(); setInterval(tick, 1000); })();
 </script>
