@@ -32,7 +32,7 @@
   .card { background:rgba(0,0,0,.25); border:1px solid rgba(246,196,83,.35); border-radius:14px; padding:16px; margin-bottom:16px; }
   .card h2 { margin:0 0 10px; font-size:16px; color:var(--gold); }
   .card h2 span { font-weight:400; }
-  #turns { margin:0; padding:0; list-style:none; max-height:52vh; overflow:auto; }
+  #turns { margin:0; padding:0; list-style:none; max-height:26vh; overflow:auto; }
   #turns li { display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px dashed rgba(255,246,224,.2); font-size:15px; }
   #turns li small { display:block; font-size:12px; opacity:.7; }
   #turns li b { white-space:nowrap; color:var(--gold); font-size:17px; }
@@ -61,6 +61,23 @@
   .stk span { display:inline-block; animation:jump .6s ease-in-out infinite alternate; }
   .stk span:nth-child(2) { animation-delay:.2s; } .stk span:nth-child(3) { animation-delay:.4s; }
   @keyframes jump { from { transform:translateY(0) rotate(-10deg); } to { transform:translateY(-18px) rotate(10deg); } }
+  /* ---- Nút QUAY ở tâm, đếm ngược ---- */
+  button.hub { padding:0; cursor:default; color:var(--ink); font-weight:900; }
+  button.hub.go { width:27%; cursor:pointer; background:#c8102e; color:#fff; border-color:#fff; font-size:clamp(18px,3vw,34px);
+                  box-shadow:0 0 0 6px var(--gold), 0 0 40px 12px rgba(246,196,83,.9); animation:gopulse .5s ease-in-out infinite alternate; }
+  button.hub.count { width:24%; background:var(--gold); color:#b3131b; font-size:clamp(34px,6vw,70px); }
+  @keyframes gopulse { from { transform:translate(-50%,-50%) scale(1); } to { transform:translate(-50%,-50%) scale(1.13); } }
+  /* ---- Ô 200K, vinh danh, sắp có lượt ---- */
+  .card { padding:14px 16px; margin-bottom:12px; }
+  .jack { background:linear-gradient(135deg,#5b0f6b,#2a0733); border-color:#ffd24d; text-align:center; }
+  .jack b { display:block; font-size:clamp(20px,2vw,26px); color:#ffd24d; }
+  .jack div { font-size:13px; margin-top:4px; }
+  #fame div, #live div { display:flex; justify-content:space-between; gap:8px; font-size:14px; padding:4px 0; }
+  #fame div span:last-child, #live div span:last-child { color:var(--gold); font-weight:700; text-align:right; }
+  #live { max-height:132px; overflow:auto; }
+  #live .ok span:last-child { color:#7dffb0; }
+  details.card summary { cursor:pointer; color:var(--gold); font-weight:700; font-size:16px; }
+  details.card .hint { margin-top:8px; }
   /* ---- Hiệu ứng theo mệnh giá: lv1 = 20K ... lv5 = 200K ---- */
   #banner { overflow:hidden; }
   #bnBox { position:relative; z-index:1; }
@@ -133,32 +150,43 @@
       <h2>Danh sách được quay hôm nay (<span id="count">0</span>)<span id="listDate"></span></h2>
       <ul id="turns"></ul>
       <div class="row" style="margin-top:12px">
-        <button id="btnSkip" style="display:none">Xem luôn kết quả</button>
+        <button id="btnAuto" style="display:none">Tự chạy hết</button>
+        <button class="ghost" id="btnSkip" style="display:none">Xem luôn kết quả</button>
+        <button id="btnPhoto" style="display:none">📸 Tải ảnh tổng kết</button>
         <button class="ghost" id="btnReload">Tải lại</button>
         <button class="ghost" id="btnTest">Quay thử</button>
       </div>
+    </div>
+    <div class="card">
+      <h2>🏆 Bảng vinh danh</h2>
+      <div id="fame"></div>
     </div>
   </aside>
   <div class="wheel-wrap">
     <div class="pointer"></div>
     <canvas id="wheel" width="1080" height="1080"></canvas>
-    <div class="hub">🎅</div>
+    <button class="hub" id="hub">🎅</button>
   </div>
   <aside>
+    <div class="card jack"><b id="jackLeft"></b><div id="jackWho"></div></div>
     <div class="card">
       <h2>Lì xì còn lại</h2>
       <div id="pool"></div>
       <div id="poolSum"></div>
     </div>
     <div class="card">
-      <h2>Thể lệ</h2>
-      <div class="hint" style="font-size:13px;opacity:.9;margin:0">
+      <h2>Hôm nay ai sắp có lượt <span id="liveDate"></span></h2>
+      <div id="live"></div>
+    </div>
+    <details class="card">
+      <summary>Thể lệ</summary>
+      <div class="hint" style="font-size:13px;opacity:.9">
         Kế toán: mỗi UNC từ 10 triệu được 1 lượt bốc.<br>
         Hóa đơn + Ký số: tổng UNC trong ngày từ 5 triệu được 1 lượt bốc.<br>
         Một ngày có nhiều UNC thì bốc nhiều lần. 128 lì xì, mệnh giá 20K đến 200K.<br>
         Bốc lúc 8h00 mỗi sáng cho UNC của ngày làm việc trước đó.
       </div>
-    </div>
+    </details>
   </aside>
 </main>
 <div id="banner"><div id="bnBox">
@@ -259,20 +287,23 @@ function buildTurns(rows) {
   out.forEach((t, i) => t.prize = ENVELOPES[i] ?? 0);     // 0 = đã hết lì xì
   return out;
 }
+let liveToday = [], allDates = [];
 async function refresh() {
   try {
     let rows;
     if (cfg.sheetUrl) { rows = await loadSheet(cfg.sheetUrl); isDemo = false; } else { rows = demoRows(); isDemo = true; }
     const now = dayKey();
-    rows = rows.filter(r => r.date < now);                 // UNC của hôm nay để sáng mai bốc
+    liveToday = rows.filter(r => r.date === now);          // UNC của hôm nay: chỉ để hiện "sắp có lượt", sáng mai mới bốc
+    rows = rows.filter(r => r.date < now);
     turns = buildTurns(rows);
-    dataDate = rows.map(r => r.date).sort().pop() || "";
+    allDates = [...new Set(rows.map(r => r.date))].sort();
+    dataDate = allDates[allDates.length - 1] || "";
     today = turns.filter(t => t.date === dataDate);
     used = turns.length - today.length;
     shown = localStorage.getItem(doneKey()) ? today.length : 0;
     err = "";
-  } catch (e) { err = e.message; turns = []; today = []; used = 0; shown = 0; }
-  render();
+  } catch (e) { err = e.message; turns = []; today = []; used = 0; shown = 0; liveToday = []; allDates = []; }
+  render(); setButtons();
 }
 
 // ---------- Hiển thị ----------
@@ -293,7 +324,43 @@ function render() {
     const d = document.createElement("div"), b = document.createElement("b");
     b.textContent = n - given.filter(x => x === v).length; d.append(b, v / 1000 + "K"); $("pool").appendChild(d);
   }
+  renderExtras(turns.slice(0, used + shown));
   $("poolSum").textContent = `Đã phát ${given.length}/${ENVELOPES.length} chiếc, tổng ${money(given.reduce((a, b) => a + b, 0))}`;
+}
+function line(box, left, right, cls) {
+  const d = document.createElement("div"), a = document.createElement("span"), b = document.createElement("span");
+  a.textContent = left; b.textContent = right; if (cls) d.className = cls; d.append(a, b); box.appendChild(d);
+}
+function renderExtras(rev) {
+  // Ô 200K
+  const jw = rev.filter(t => t.prize === 200000), jl = POOL.find(p => p[0] === 200000)[1] - jw.length;
+  $("jackLeft").textContent = jl > 0 ? `👑 Còn ${jl} bao 200K` : "👑 Đã hết bao 200K";
+  $("jackWho").textContent = jw.length ? "Đã về tay: " + jw.map(t => `${t.name} (${vnDate(t.date).slice(0, 5)})`).join(", ") : "Chưa ai bốc được. Ai sẽ là người đầu tiên?";
+  // Bảng vinh danh: chỉ tính các lượt đã mở
+  const by = {}, fame = $("fame"); fame.textContent = "";
+  for (const t of rev) { const p = by[t.name] = by[t.name] || { n: 0, sum: 0, days: new Set() }; p.n++; p.sum += t.prize; p.days.add(t.date); }
+  const names = Object.keys(by);
+  if (!names.length) fame.textContent = "Chưa có ai bốc lì xì.";
+  else {
+    const dates = allDates.filter(d => d < dataDate || shown === today.length);
+    const streak = n => { let k = 0; for (let i = dates.length - 1; i >= 0 && by[n].days.has(dates[i]); i--) k++; return k; };
+    const top = f => names.slice().sort((a, b) => f(b) - f(a))[0];
+    const a = top(n => by[n].n), b = top(n => by[n].sum), c = top(streak);
+    line(fame, "🎯 Nhiều lượt nhất", `${a} · ${by[a].n} lượt`);
+    line(fame, "💰 Nhiều lì xì nhất", `${b} · ${money(by[b].sum)}`);
+    if (streak(c) >= 2) line(fame, "🔥 Chuỗi dài nhất", `${c} · ${streak(c)} ngày liền`);
+  }
+  // Hôm nay ai sắp có lượt
+  const lv = $("live"), ppl = {}; lv.textContent = ""; $("liveDate").textContent = "· " + vnDate(dayKey()).slice(0, 5);
+  for (const r of liveToday) { const p = ppl[r.name] = ppl[r.name] || { name: r.name, got: 0, sum: 0 };
+    if (r.kt) { if (r.amt >= KT_MIN) p.got++; } else p.sum += r.amt; }
+  const list = Object.values(ppl).map(p => { if (p.sum >= HDKS_MIN) { p.got++; p.need = 0; } else p.need = p.sum > 0 ? HDKS_MIN - p.sum : 0; return p; })
+    .filter(p => p.got || p.need).sort((x, y) => y.got - x.got || x.need - y.need);
+  if (!list.length) lv.textContent = "Chưa có UNC nào được ghi hôm nay. Ai mở hàng?";
+  for (const p of list) {
+    if (p.got) line(lv, p.name, `✅ ${p.got} lượt sáng mai`, "ok");
+    if (p.need) line(lv, p.name, `thiếu ${money(p.need)} HĐ + KS`);
+  }
 }
 function draw() {
   const W = 1080, R = W / 2, n = SEGS.length, a = 2 * Math.PI / n;
@@ -308,17 +375,19 @@ function draw() {
     ctx.fillText((SEGS[i] === 200 ? "⭐ " : "") + SEGS[i] + "K", R - 30, 0); ctx.restore();
   }
 }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 function spinTo(i) {
   return new Promise(res => {
     const a = 2 * Math.PI / SEGS.length, target = -(i + 0.2 + Math.random() * 0.6) * a, from = rot % (2 * Math.PI);
     let delta = (target - from) % (2 * Math.PI); if (delta < 0) delta += 2 * Math.PI;
     delta += 2 * Math.PI * 5;
-    const T = 5500, t0 = performance.now(), wrap = document.querySelector(".wheel-wrap");
-    wrap.classList.add("spinning"); let lastSeg = -1;
+    const T = 6500, t0 = performance.now(), wrap = document.querySelector(".wheel-wrap");
+    wrap.classList.add("spinning"); let lastSeg = -1, rolled = false;
     (function step(now) {
       const p = skip ? 1 : Math.min(1, (now - t0) / T), e = 1 - Math.pow(1 - p, 4);
       rot = from + delta * e; draw();
       const seg = Math.floor(rot / a); if (seg !== lastSeg) { lastSeg = seg; tickSound(); }
+      if (!rolled && p > .6 && p < 1) { rolled = true; drumRoll((T - (now - t0)) / 1000); }   // nín thở: nhạc im, trống dồn tới lúc kim dừng
       if (p < 1) requestAnimationFrame(step); else { wrap.classList.remove("spinning"); res(); }
     })(t0);
   });
@@ -339,38 +408,87 @@ function announce(label, name, value, lv) {
     const t = setTimeout(close, SHOW_MS[lv]); $("bnClose").onclick = close;
   });
 }
-function setPlayer(t, i) {
+function setPlayer(t, i, wait) {
   const p = $("player");
   if (!t) { p.style.visibility = "hidden"; return; }
   p.style.visibility = "visible"; p.textContent = `Lượt ${i + 1}/${today.length}: ${t.name}`;
-  const s = document.createElement("small"); s.textContent = t.why; p.appendChild(s);
+  const s = document.createElement("small"); s.textContent = wait ? "Bấm nút QUAY! giữa vòng quay, hoặc phím cách" : t.why; p.appendChild(s);
 }
-function setButtons() { for (const b of ["btnReload", "btnTest"]) $(b).disabled = spinning; $("btnSkip").style.display = spinning && today.length > 1 ? "" : "none"; }
+let session = false, auto = false, go = null;
+function setButtons() {
+  for (const b of ["btnReload", "btnTest"]) $(b).disabled = spinning;
+  $("btnSkip").style.display = session ? "" : "none";
+  $("btnAuto").style.display = session && !auto ? "" : "none";
+  $("btnPhoto").style.display = !spinning && today.length && shown === today.length ? "" : "none";
+}
+function waitGo() {                 // chờ người trúng tự bấm nút ở tâm vòng quay
+  return new Promise(res => { const h = $("hub"); h.textContent = "QUAY!"; h.classList.add("go");
+    go = () => { go = null; h.classList.remove("go"); h.textContent = "🎅"; res(); }; });
+}
+async function countdown() {
+  const h = $("hub"); h.classList.add("count");
+  for (const n of [3, 2, 1]) { if (skip) break; h.textContent = n; beep(520, 0, .15, .25, "square"); await sleep(600); }
+  h.classList.remove("count"); h.textContent = "🎅"; if (!skip) beep(1040, 0, .3, .25, "square");
+}
 
 // ---------- Chạy lần lượt các lượt bốc của ngày ----------
 async function runDay() {
   if (spinning || !today.length) return;
-  spinning = true; skip = false; setButtons();
+  spinning = session = true; skip = false; auto = false; setButtons();
   for (let i = shown; i < today.length && !skip; i++) {
-    const t = today[i]; setPlayer(t, i); render();
+    const t = today[i]; setPlayer(t, i, !auto); render();
     if (!t.prize) { shown = i + 1; continue; }
+    if (!auto) await waitGo();
+    if (skip) break;
+    setPlayer(t, i, false); setButtons();
+    await countdown(); if (skip) break;
     await spinTo(segOf(t.prize / 1000));
     if (skip) break;
     shown = i + 1; render();
     await announce(WISHES[i % WISHES.length], t.name, t.prize, LEVEL[t.prize]);
   }
-  shown = today.length; spinning = false; skip = false;
+  shown = today.length; spinning = session = false; skip = false; auto = false; musicBack();
   if (!isDemo) localStorage.setItem(doneKey(), "1"); else demoDone = dayKey();
-  setPlayer(null); setButtons(); render();
+  setPlayer(null); render(); setButtons();
 }
 let demoDone = "";
+$("hub").onclick = () => go && go();
+addEventListener("keydown", e => { if (e.code === "Space" && go && !/BUTTON|INPUT/.test(e.target.tagName)) { e.preventDefault(); go(); } });
+
+// ---------- Ảnh tổng kết để gửi nhóm ----------
+function photo() {
+  const n = today.length, W = 1080, H = 330 + n * 86 + 150, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d"), g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#14603a"); g.addColorStop(1, "#05241a");
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = "rgba(255,255,255,.7)"; for (let i = 0; i < 70; i++) { x.beginPath(); x.arc(Math.random() * W, Math.random() * H, 1 + Math.random() * 3, 0, 6.28); x.fill(); }
+  const F = '-apple-system, "Segoe UI", Arial, sans-serif';
+  x.textAlign = "center"; x.fillStyle = "#f6c453"; x.font = "800 54px " + F; x.fillText("🎄 LÌ XÌ NOEL TT KD ONLINE 🎄", W / 2, 110);
+  x.fillStyle = "#fff6e0"; x.font = "500 32px " + F; x.fillText(`Sáng ${vnDate(dayKey())} · UNC ngày ${vnDate(dataDate)}`, W / 2, 170);
+  x.font = "500 26px " + F; x.fillText(`${n} lượt bốc`, W / 2, 215);
+  let y = 270, sum = 0;
+  today.forEach((t, i) => {
+    const top = t.prize >= 100000;
+    x.fillStyle = top ? "rgba(246,196,83,.28)" : "rgba(0,0,0,.28)"; x.beginPath(); x.roundRect(70, y, W - 140, 70, 16); x.fill();
+    x.textAlign = "left"; x.fillStyle = "#fff6e0"; x.font = "600 32px " + F; x.fillText(`${i + 1}. ${t.name}`, 100, y + 46);
+    x.textAlign = "right"; x.fillStyle = "#f6c453"; x.font = "800 34px " + F;
+    x.fillText(t.prize ? (t.prize === 200000 ? "👑 " : top ? "💰 " : "🧧 ") + money(t.prize) : "Hết lì xì", W - 100, y + 47);
+    sum += t.prize; y += 86;
+  });
+  const given = Math.min(ENVELOPES.length, used + shown);
+  x.textAlign = "center"; x.fillStyle = "#f6c453"; x.font = "800 38px " + F; x.fillText(`Tổng lì xì sáng nay: ${money(sum)}`, W / 2, y + 60);
+  x.fillStyle = "#fff6e0"; x.font = "500 26px " + F; x.fillText(`Kho còn ${ENVELOPES.length - given}/${ENVELOPES.length} bao. Hôm nay có UNC, sáng mai tới lượt bạn!`, W / 2, y + 108);
+  c.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `li-xi-noel-${dayKey()}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); });
+  return c;
+}
+$("btnPhoto").onclick = photo;
+$("btnAuto").onclick = () => { auto = true; setButtons(); go && go(); };
 async function testSpin() {
   if (spinning) return;
   spinning = true; setButtons();
   const k = SEGS[Math.floor(Math.random() * SEGS.length)];
   await spinTo(segOf(k));
   await announce("Quay thử thôi, chưa tính nha", "Lì xì mẫu", k * 1000, LEVEL[k * 1000]);
-  spinning = false; setButtons();
+  spinning = false; musicBack(); setButtons();
 }
 
 // ---------- Noel: tuyết rơi, pháo giấy, nhạc chuông ----------
@@ -483,6 +601,12 @@ $("btnMusic").onclick = () => {
   if (!started) { wantMusic = musicOn = true; audio(); if (ac) ac.resume().then(startMusic); return; }
   musicOn = !musicOn; bus.gain.setTargetAtTime(musicOn ? .5 : 0, ac.currentTime, .05); musicBtn();
 };
+function musicBack() { if (bus && ac) bus.gain.setTargetAtTime(musicOn ? .5 : 0, ac.currentTime, .2); }
+function drumRoll(sec) {
+  const c = audio(); if (!c || sec <= 0) return;
+  if (bus && musicOn) bus.gain.setTargetAtTime(.03, c.currentTime, .15);
+  for (let t = 0, i = 0; t < sec; t += .07, i++) beep(80 + (t / sec) * 60, t, .06, .12 + (t / sec) * .3, "sine");
+}
 function fanfare(lv) {               // kèn mừng dài và dày dần theo cấp; nhạc nền nhỏ lại cho kèn nổi
   const c = audio(); if (!c) return;
   const len = [0, .9, 1.4, 2.2, 3.6, 6.5][lv];
@@ -514,7 +638,7 @@ async function tick() {
   const done = localStorage.getItem(doneKey()) || demoDone === curDay;
   let msg;
   if (err) msg = "⚠ " + err;
-  else if (spinning) msg = "Đang bốc lì xì...";
+  else if (spinning) msg = go ? "Mời người có tên bấm QUAY!" : "Đang bốc lì xì...";
   else if (done) msg = `Đã bốc xong hôm nay. Hẹn ${cfg.spinTime} sáng mai.`;
   else if (now < target) { const s = Math.floor((target - now) / 1000);
     msg = `Còn <span id="countdown">${pad(Math.floor(s / 3600))}:${pad(Math.floor(s % 3600 / 60))}:${pad(s % 60)}</span> nữa đến giờ bốc lì xì ${cfg.spinTime}`; }
@@ -533,9 +657,11 @@ async function tick() {
 // ---------- Nút bấm ----------
 $("btnReload").onclick = async () => { firedFor = ""; await refresh(); };
 $("btnTest").onclick = testSpin;
-$("btnSkip").onclick = () => { skip = true; $("bnClose").click(); };
+$("btnSkip").onclick = () => { skip = true; go && go(); $("bnClose").click(); };
 
-(async () => { draw(); await refresh(); tick(); setInterval(tick, 1000); })();
+(async () => { draw(); await refresh(); tick(); setInterval(tick, 1000);
+  setInterval(() => { if (!spinning && !firing) refresh(); }, 5 * 60 * 1000);   // cập nhật bảng "sắp có lượt" trong ngày
+})();
 </script>
 </body>
 </html>
