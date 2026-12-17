@@ -134,6 +134,26 @@
   body.shake main, body.shake header { animation:shake .45s linear 4; }
   @keyframes shake { 0%,100% { transform:translate(0,0); } 20% { transform:translate(-10px,6px); } 40% { transform:translate(9px,-7px); } 60% { transform:translate(-7px,-5px); } 80% { transform:translate(8px,6px); } }
   @media (prefers-reduced-motion: reduce) { body.shake main, body.shake header, #banner.lv5::before, #bnBox { animation:none !important; } }
+  /* ---- Ông già Noel trao quà từ túi ---- */
+  #santa { position:absolute; left:50%; top:52%; transform:translate(-50%,-50%); display:flex; align-items:flex-end; gap:.06em; z-index:2; pointer-events:none;
+           font-size:clamp(110px,17vw,210px); line-height:1; transition:left .6s ease, top .6s ease, font-size .6s ease; }
+  #banner:not(.intro) #santa { left:13%; top:80%; font-size:clamp(64px,8vw,120px); }
+  #banner.intro #bnBox { display:none; }
+  .sn-man { display:inline-block; animation:snin .7s cubic-bezier(.2,1.4,.4,1) both, snbob .45s ease-in-out .7s infinite alternate; }
+  .sn-sack { position:relative; display:inline-block; width:.72em; height:.78em; margin-bottom:.06em; animation:snin .7s cubic-bezier(.2,1.4,.4,1) .12s both;
+             background:radial-gradient(circle at 35% 30%,#ef4444,#8a0d18); border-radius:46% 46% 50% 50% / 34% 34% 62% 62%; box-shadow:inset -.06em -.07em .12em rgba(0,0,0,.4); }
+  .sn-sack::before { content:""; position:absolute; left:24%; top:-9%; width:52%; height:22%; background:linear-gradient(#ffe39a,#d9a528); border-radius:45%; }
+  .sn-gift { position:absolute; left:50%; top:-.1em; font-style:normal; font-size:.55em; opacity:0; transform:translate(-50%,.3em) scale(.2); }
+  #banner.intro .sn-gift { animation:sngift 1.4s cubic-bezier(.3,.9,.4,1) .8s forwards; }
+  .sn-say { position:absolute; left:-.2em; bottom:108%; font-size:clamp(16px,2vw,28px); font-weight:800; color:#b3131b; background:#fff; padding:.4em .9em; border-radius:1em;
+            white-space:nowrap; box-shadow:0 4px 14px rgba(0,0,0,.4); animation:pop .35s ease-out .5s both; }
+  .sn-say::after { content:""; position:absolute; left:2em; top:98%; border:.5em solid transparent; border-top-color:#fff; }
+  #banner:not(.intro) .sn-say { font-size:clamp(13px,1.3vw,18px); }
+  @keyframes snin { from { transform:translateX(-70vw) rotate(-25deg); } to { transform:none; } }
+  @keyframes snbob { from { transform:translateY(0) rotate(-6deg); } to { transform:translateY(-.08em) rotate(6deg); } }
+  @keyframes sngift { 0% { opacity:0; transform:translate(-50%,.3em) scale(.2); } 15% { opacity:1; }
+                      65% { opacity:1; transform:translate(-50%,-1.5em) scale(1.3) rotate(-12deg); } 100% { opacity:1; transform:translate(-50%,-1.25em) scale(1.9) rotate(8deg); } }
+  @media (max-width: 900px) { #banner:not(.intro) #santa { display:none; } }
   /* ---- Noel ---- */
   #fx { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:20; }
   .lights { display:flex; justify-content:space-around; padding:0 8px; height:26px; border-top:3px solid #0b3a24; }
@@ -217,7 +237,9 @@
     </details>
   </aside>
 </main>
-<div id="banner"><div id="bnBox">
+<div id="banner">
+  <div id="santa"><div class="sn-say">Ho ho ho ho! Merry Christmas!</div><span class="sn-man">🎅</span><span class="sn-sack"><i class="sn-gift">🎁</i></span></div>
+  <div id="bnBox">
   <div class="stk"><span>🎅</span><span>🧧</span><span>🦌</span></div>
   <div id="bnLabel"></div><div id="bnName"></div><div id="bnBadges"></div><div id="bnDeal"></div>
   <b id="bnPrize"></b><div id="bnTag"></div><div id="bnSub"></div>
@@ -451,6 +473,21 @@ const LEVEL = { 20000: 1, 30000: 2, 50000: 3, 100000: 4, 200000: 5 };
 const TAGS = ["", "🍀 Lộc đầu ngày, lấy may cho đơn tiếp theo", "🎄 Lộc Noel gõ cửa", "🎉 Ngon lành!", "💰 LÌ XÌ TO! 💰", "👑 TRÙM LÌ XÌ HÔM NAY 👑"];
 const STK = ["", "🎅🧧🦌", "🎅🧧🦌", "🎅🎁🦌", "🤑💰🎅", "👑💎🌟"];
 const SHOW_MS = [0, 4000, 4500, 5500, 8000, 11000];
+const INTRO_MS = 2400;
+// Giọng ông già Noel: có file hoho.mp3 đặt cạnh index.html thì phát file đó, không có thì dùng giọng đọc của trình duyệt
+const hoFile = new Audio("hoho.mp3"); let hoOk = false; hoFile.preload = "auto"; hoFile.addEventListener("canplaythrough", () => hoOk = true);
+if (window.speechSynthesis) speechSynthesis.getVoices();
+function hoho() {
+  if (!audio()) return;                       // chưa ai bấm vào trang thì trình duyệt chưa cho phát tiếng
+  if (hoOk) { hoFile.currentTime = 0; hoFile.play().catch(() => {}); return; }
+  if (!window.speechSynthesis) return;
+  if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance("Ho, ho, ho, ho! Merry Christmas!");
+  const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+  u.voice = vs.find(v => /daniel|fred|alex|david|george|male/i.test(v.name) && !/female/i.test(v.name)) || vs[0] || null;
+  u.lang = "en-US"; u.pitch = .3; u.rate = .8; u.volume = 1;
+  speechSynthesis.speak(u);
+}
 function announce(label, name, value, lv, t) {       // t = lượt bốc thật; quay thử thì không có
   return new Promise(res => {
     $("bnBadges").textContent = ""; if (t) chips($("bnBadges"), name);
@@ -459,11 +496,15 @@ function announce(label, name, value, lv, t) {       // t = lượt bốc thật
     $("bnCard").style.display = t ? "" : "none";
     $("bnLabel").textContent = label; $("bnName").textContent = name; $("bnPrize").textContent = money(value); $("bnTag").textContent = TAGS[lv];
     document.querySelectorAll("#banner .stk span").forEach((sp, i) => sp.textContent = [...STK[lv]][i]);
-    const bn = $("banner"); bn.className = "show lv" + lv;
-    const wrap = document.querySelector(".wheel-wrap"); wrap.classList.add("win");
-    const stop = celebrate(lv);
-    const close = () => { bn.className = ""; wrap.classList.remove("win"); clearTimeout(tm); stop(); res(); };
-    const tm = setTimeout(close, SHOW_MS[lv]); $("bnClose").onclick = close;
+    // Mở màn: ông già Noel chạy ra, lấy hộp quà từ túi, cười "Ho ho ho"; xong mới hiện mệnh giá và pháo mừng
+    const bn = $("banner"); bn.className = "show lv" + lv + (calm ? "" : " intro");
+    const wrap = document.querySelector(".wheel-wrap");
+    let stop = () => {}, tm = 0;
+    const begin = () => { bn.classList.remove("intro"); wrap.classList.add("win"); stop = celebrate(lv); tm = setTimeout(close, SHOW_MS[lv]); };
+    const close = () => { bn.className = ""; wrap.classList.remove("win"); clearTimeout(tm); clearTimeout(ti); stop(); res(); };
+    hoho();
+    const ti = calm ? (begin(), 0) : setTimeout(begin, INTRO_MS);
+    $("bnClose").onclick = close;
     $("bnCard").onclick = () => { clearTimeout(tm); saveCard(t); };       // đã bấm tải thiệp thì banner đứng lại, chờ bấm Tiếp tục
   });
 }
