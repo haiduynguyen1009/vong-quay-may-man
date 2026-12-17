@@ -229,11 +229,18 @@ function rng(seedStr) {
   return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
-const ENVELOPES = (() => {       // 128 lì xì xáo sẵn một lần; lượt bốc thứ n của cả chương trình nhận chiếc thứ n
-  const a = []; for (const [v, n] of POOL) for (let i = 0; i < n; i++) a.push(v);
-  const r = rng(SEED);
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
+const BIG_MIN = 100000, BIG_FROM = 10, BIG_TO = 118;   // bao từ 100K trở lên chỉ nằm trong lượt 11 đến 118, chia đều thành từng khoảng
+const ENVELOPES = (() => {       // 128 lì xì xếp sẵn một lần; lượt bốc thứ n của cả chương trình nhận chiếc thứ n
+  const r = rng(SEED), shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const big = [], small = [];
+  for (const [v, n] of POOL) for (let i = 0; i < n; i++) (v >= BIG_MIN ? big : small).push(v);
+  shuffle(big); shuffle(small);
+  const out = new Array(big.length + small.length).fill(0), span = (BIG_TO - BIG_FROM) / big.length;
+  big.forEach((v, k) => {         // mỗi bao lớn một khoảng riêng, cách mép khoảng ít nhất 2 lượt để hai bao lớn không ra sát nhau
+    const lo = Math.ceil(BIG_FROM + k * span) + 2, hi = Math.floor(BIG_FROM + (k + 1) * span) - 2;
+    out[lo + Math.floor(r() * (hi - lo + 1))] = v; });
+  let q = 0; for (let i = 0; i < out.length; i++) if (!out[i]) out[i] = small[q++];
+  return out;
 })();
 
 // ---------- Đọc Google Sheet (JSONP) ----------
