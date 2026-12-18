@@ -24,14 +24,15 @@
   #turns li b.got { cursor:pointer; }
   #bnBadges:empty, #bnDeal:empty, #bnSub:empty { display:none; }
   #bnDeal { font-size:clamp(15px,2vw,21px); font-weight:700; margin-top:8px; }
-  #bnSub { font-size:clamp(15px,1.9vw,20px); font-weight:800; margin:-6px 0 16px; }
+  #bnSub { white-space:pre-line; line-height:1.45; font-size:clamp(15px,1.9vw,20px); font-weight:800; margin:-6px 0 16px; }
   #bnBox .row { justify-content:center; }
   #bnBox button.ghost { color:var(--ink); border-color:rgba(58,10,12,.5); }
   main { display:grid; grid-template-columns:minmax(280px,360px) auto minmax(280px,360px); gap:36px; justify-content:center; align-items:center; padding:8px 16px 16px; }
   @media (max-width: 1150px) { main { grid-template-columns:1fr; justify-items:center; } .wheel-wrap { order:-1; } aside { width:min(92vw,440px); } }
   .wheel-wrap { position:relative; width:min(92vw, 864px, max(432px, calc((100vh - 215px) * .8))); aspect-ratio:1; margin-top:20px; }
   .wheel-wrap { border-radius:50%; box-shadow:0 0 0 10px var(--gold), 0 0 0 14px #a8781c, 0 18px 50px rgba(0,0,0,.5); }
-  #wheel { position:relative; width:100%; height:100%; display:block; will-change:transform; }
+  .disc { position:relative; width:100%; height:100%; overflow:hidden; }      /* góc khung vuông khi xoay không làm trang hiện thanh cuộn */
+  #wheel { width:100%; height:100%; display:block; will-change:transform; }
   .pointer { position:absolute; left:50%; top:-22px; transform:translateX(-50%); width:0; height:0;
              border-left:18px solid transparent; border-right:18px solid transparent; border-top:38px solid var(--cream);
              filter:drop-shadow(0 3px 3px rgba(0,0,0,.5)); z-index:2; }
@@ -42,7 +43,7 @@
   .card { background:rgba(0,0,0,.25); border:1px solid rgba(246,196,83,.35); border-radius:14px; padding:16px; margin-bottom:16px; }
   .card h2 { margin:0 0 10px; font-size:16px; color:var(--gold); }
   .card h2 span { font-weight:400; }
-  #turns { margin:0; padding:0; list-style:none; max-height:max(92px, calc(100vh - 710px)); overflow:auto; }
+  #turns { margin:0; padding:0; list-style:none; max-height:max(92px, calc(100vh - 775px)); overflow:hidden auto; }
   #turns li { display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px dashed rgba(255,246,224,.2); font-size:15px; }
   #turns li small { display:block; font-size:12px; opacity:.7; }
   #turns li b { white-space:nowrap; color:var(--gold); font-size:17px; }
@@ -90,7 +91,7 @@
   .card.fame { position:relative; text-align:center; padding:16px 18px 14px; border:2px solid var(--gold);
                background:linear-gradient(160deg,#7a1220,#3a060c 60%,#2a0408);
                box-shadow:inset 0 0 0 5px rgba(58,6,12,.9), inset 0 0 0 6px rgba(246,196,83,.55), 0 8px 26px rgba(0,0,0,.45); }
-  .card.fame h2 { margin:0; font-size:17px; letter-spacing:2px; text-transform:uppercase; font-family:Georgia, "Times New Roman", serif; }
+  .card.fame h2 { margin:0; font-size:17px; letter-spacing:1px; white-space:nowrap; text-transform:uppercase; font-family:Georgia, "Times New Roman", serif; }
   .card.fame p { margin:4px 0 8px; font-size:12px; font-style:italic; opacity:.85; }
   .card.fame p::before, .card.fame p::after { content:" ❖ "; color:var(--gold); font-style:normal; }
   #fame div { align-items:center; border-bottom:1px solid rgba(246,196,83,.22); padding:5px 4px !important; text-align:left; white-space:pre; }
@@ -165,6 +166,16 @@
   body.lite #banner.lv4 #bnBox, body.lite #banner.lv5 #bnBox { animation:pop .4s ease-out; box-shadow:0 0 0 8px #ffd24d; }
   @media (prefers-reduced-motion: reduce) { .sticker, .lights i, .stk span, #bnPrize { animation:none; } }
 /* Số lì xì còn lại chỉ hiện khi mở link có đuôi #kho */
+#histNote:empty { display:none; }
+@media (max-height: 880px) and (min-width: 1151px) {      /* màn hình laptop thấp: thu gọn cho vừa một màn hình */
+  .lights { height:20px; } header { padding:4px 16px 2px; } #status { margin-top:2px; } #btnMusic { top:26px; }
+  #player { margin-top:4px; min-height:80px; padding:4px 24px; font-size:22px; } #player .ach { font-size:17px; }
+  main { padding:2px 16px 6px; } .wheel-wrap { margin-top:24px; width:max(380px, calc((100vh - 243px) * .92)); }
+  .card { padding:10px 14px; margin-bottom:8px; } .card.fame { padding:12px 16px 8px; } .card.fame p { margin:2px 0 4px; } #fame div { padding:2px 4px !important; }
+  #turns { max-height:max(92px, calc(100vh - 572px)); }
+}
+.rem { display:inline-block; margin-left:8px; padding:1px 8px; border-radius:999px; font-size:12px; font-weight:700; white-space:nowrap; color:#7dffb0; background:rgba(125,255,176,.12); border:1px solid rgba(125,255,176,.45); }
+.rem.off { color:var(--cream); background:none; border-color:rgba(255,246,224,.3); opacity:.7; }
 body:not(.owner) .own { display: none !important; }
 </style>
 </head>
@@ -200,11 +211,12 @@ body:not(.owner) .own { display: none !important; }
         <button class="ghost" id="btnReload">Tải lại</button>
         <button class="ghost" id="btnTest">Quay thử</button>
       </div>
+      <div class="hint" id="histNote"></div>
     </div>
   </aside>
   <div class="wheel-wrap">
     <div class="pointer"></div>
-    <canvas id="wheel" width="1080" height="1080"></canvas>
+    <div class="disc"><canvas id="wheel" width="1080" height="1080"></canvas></div>
     <button class="hub" id="hub">🎅</button>
   </div>
   <aside>
@@ -233,7 +245,8 @@ body:not(.owner) .own { display: none !important; }
 // ====== CẤU HÌNH ======
 const DEFAULTS = {
   sheetUrl: "https://docs.google.com/spreadsheets/d/1TN0EP9jmbViaYg_18ETUKjtys8ZThbC2Rmj9OBRlzFc/edit?gid=1491634957",
-  spinTime: "08:00"
+  spinTime: "08:00",
+  historyUrl: ""      // link /exec của mã Apps Script gắn trong sheet (file lich-su-apps-script.gs); để trống thì chỉ lưu lịch sử trên máy
 };
 const POOL = [[20000, 30], [30000, 50], [50000, 40], [100000, 5], [200000, 3]];   // mệnh giá, số chiếc = 128 lì xì
 const KT_MIN = 10000000;      // Kế toán: mỗi UNC từ 10tr = 1 lượt
@@ -256,7 +269,30 @@ const CNT_KEY = "vq-opened";     // số lượt đã mở trên máy này, ghi 
 const PROG_KEY = "vq-prog";      // buổi quay đang dở: ngày và lượt bắt đầu buổi, để tải lại trang thì quay tiếp
 const ROWS_KEY = "vq-rows";      // danh sách tải được gần nhất, phòng khi mất mạng
 const readJson = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
-function saveProg() { if (isDemo) return; localStorage.setItem(CNT_KEY, used + shown); localStorage.setItem(PROG_KEY, JSON.stringify({ day: dayKey(), base: used })); }
+// ---------- Lịch sử quay: lưu trên máy ngay sau mỗi lượt, rồi gửi lên tab "Lịch sử quay" của Google Sheet; gửi lỗi thì tự gửi lại ----------
+const HIST_KEY = "vq-hist";
+const histUrl = () => /github\.io$/.test(location.hostname) || /^http:\/\/127\./.test(cfg.historyUrl) ? cfg.historyUrl : "";     // bản thử trên máy không ghi vào sheet thật
+function addHistory() {
+  const h = readJson(HIST_KEY) || {}, d = new Date();
+  for (let i = 0; i < shown; i++) { const t = today[i], no = used + i + 1; if (h[no]) continue;
+    h[no] = { no, day: vnDate(dayKey(d)), time: `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`, name: t.name, unc: vnDate(t.date), amt: t.amt, prize: t.prize }; }
+  localStorage.setItem(HIST_KEY, JSON.stringify(h)); sendHistory();
+}
+let sending = false;
+async function sendHistory() {
+  const url = histUrl(), wait = Object.values(readJson(HIST_KEY) || {}).filter(x => !x.sent);
+  $("histNote").textContent = url && wait.length ? `Còn ${wait.length} lượt chưa ghi lên sheet, đang tự gửi lại` : "";
+  if (!url || sending || !wait.length) return;
+  sending = true; let ok = false;
+  try {
+    const res = await fetch(url, { method: "POST", body: JSON.stringify({ rows: wait }), signal: AbortSignal.timeout(20000) }), j = await res.json();
+    const h = readJson(HIST_KEY) || {}; for (const no of j.saved || []) if (h[no]) { h[no].sent = 1; ok = true; }
+    localStorage.setItem(HIST_KEY, JSON.stringify(h));
+  } catch (e) {}
+  sending = false; if (ok) sendHistory();      // trong lúc gửi có thể đã quay thêm lượt mới
+}
+setInterval(sendHistory, 30000);
+function saveProg() { if (isDemo) return; addHistory(); localStorage.setItem(CNT_KEY, used + shown); localStorage.setItem(PROG_KEY, JSON.stringify({ day: dayKey(), base: used })); }
 
 let turns = [], today = [], used = 0, shown = 0, dataDate = "", err = "", isDemo = false;
 let rot = 0, spinning = false, skip = false;
@@ -400,14 +436,18 @@ async function refresh() {
 }
 
 // ---------- Hiển thị ----------
+// Trong buổi hôm nay: tổng số lượt của một người, số lượt còn lại, tiền đã nhận
+function tally(name) { let all = 0, left = 0, got = 0; today.forEach((t, i) => { if (t.name !== name) return; all++; if (i < shown) got += t.prize; else left++; }); return { all, left, got }; }
 function render() {
-  $("count").textContent = today.length;
+  $("count").textContent = today.length && shown ? `còn ${today.length - shown}/${today.length}` : today.length;
   const d0 = today[0]?.date || dataDate;
   $("listDate").textContent = !dataDate ? "" : " · UNC " + (d0 < dataDate ? `từ ${vnDate(d0).slice(0, 5)} đến ${vnDate(dataDate).slice(0, 5)}` : "ngày " + vnDate(dataDate));
   const ul = $("turns"); ul.textContent = "";
   today.forEach((t, i) => {
     const li = document.createElement("li"); if (spinning && i === shown) li.className = "now";
     const l = document.createElement("div"); l.textContent = `${i + 1}. ${t.name}`;
+    const q = tally(t.name), rm = document.createElement("span"); rm.className = q.left ? "rem" : "rem off";
+    rm.textContent = q.left ? `còn ${q.left}/${q.all} lượt` : q.all > 1 ? `hết lượt · ${money(q.got)}` : "hết lượt"; l.appendChild(rm);
     const s = document.createElement("small"); s.textContent = t.why; l.appendChild(s);
     if (!today.slice(0, i).some(p => p.name === t.name)) chips(l, t.name);
     const b = document.createElement("b"); b.textContent = i < shown ? (t.prize ? money(t.prize) + " 📸" : "Hết lì xì") : "🎁";
@@ -518,6 +558,7 @@ function announce(label, name, value, lv, t) {       // t = lượt bốc thật
     $("bnBadges").textContent = ""; if (t) chips($("bnBadges"), name);
     $("bnDeal").textContent = t ? `Thưởng cho ${deal(t)} ngày ${vnDate(t.date).slice(0, 5)}` : "";
     $("bnSub").textContent = t ? (t.no === 1 ? "Lượt bốc đầu tiên của " : `Lượt bốc thứ ${t.no} của `) + name + " trong chương trình" : "";
+    if (t) { const q = tally(name); $("bnSub").textContent += `\n${q.left ? `Còn ${q.left} lượt hôm nay` : "Đã quay hết lượt hôm nay"}${q.all > 1 ? `, đã nhận ${money(q.got)}` : ""}`; }
     $("bnCard").style.display = t ? "" : "none";
     $("bnLabel").textContent = label; $("bnName").textContent = name; $("bnPrize").textContent = money(value); $("bnTag").textContent = TAGS[lv];
     document.querySelectorAll("#banner .stk span").forEach((sp, i) => sp.textContent = [...STK[lv]][i]);
@@ -537,11 +578,13 @@ function setPlayer(t, i, wait) {
   p.style.visibility = "visible"; p.textContent = `Lượt ${i + 1}/${today.length}: ${t.name} `;
   chips(p, t.name);
   const a = document.createElement("div"); a.className = "ach"; a.textContent = `🏅 Ngày ${vnDate(t.date).slice(0, 5)} chốt ${deal(t)}`;
-  const s = document.createElement("small"); s.textContent = wait ? "Bấm nút QUAY! giữa vòng quay, hoặc phím cách" : "Cả nhà cổ vũ nào!"; p.append(a, s);
+  const s = document.createElement("small"); s.textContent = wait ? "Bấm nút QUAY! giữa vòng quay, hoặc phím cách" : "Cả nhà cổ vũ nào!"; 
+  const q = tally(t.name); a.textContent += ` · 🎟 còn ${q.left}/${q.all} lượt${q.got ? ` · đã nhận ${money(q.got)}` : ""}`;
+  p.append(a, s);
 }
 let session = false, auto = false, go = null;
 function setButtons() {
-  for (const b of ["btnReload", "btnTest"]) $(b).disabled = spinning;
+  for (const b of ["btnReload", "btnTest"]) { $(b).disabled = spinning; $(b).style.display = session ? "none" : ""; }
   $("btnSkip").style.display = session ? "" : "none";
   $("btnAuto").style.display = session && !auto ? "" : "none";
   $("btnPhoto").style.display = !spinning && today.length && shown === today.length ? "" : "none";
@@ -870,7 +913,7 @@ if (/[?&]thongke\b/.test(location.search)) {      // chế độ xuất ảnh: c
 } else
 (async () => { draw();
   const awake = () => { if (document.visibilityState === "visible" && navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {}); };      // không cho màn hình tự tắt
-  awake(); addEventListener("visibilitychange", awake);
+  awake(); addEventListener("visibilitychange", awake); sendHistory();
   await refresh(); tick(); setInterval(tick, 1000);
   setInterval(() => { if (!spinning && !firing) refresh(); }, 5 * 60 * 1000);   // cập nhật bảng "sắp có lượt" trong ngày
 })();
