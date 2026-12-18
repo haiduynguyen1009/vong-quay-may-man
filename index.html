@@ -420,8 +420,8 @@ function renderExtras(rev) {
     .filter(p => p.got || p.need).sort((x, y) => y.got - x.got || x.need - y.need);
   // Hộp quà đã có chủ = lượt đã quay hoặc đang chờ quay + lượt vừa giành được hôm nay
   const owned = Math.min(ENVELOPES.length, turns.length + list.reduce((a, p) => a + p.got, 0)), left = ENVELOPES.length - owned;
-  $("ownedN").textContent = `🎁 ${owned}/${ENVELOPES.length} hộp quà đã có chủ`;
-  $("ownedSub").textContent = left ? `Còn ${left} hộp đang chờ. Hộp tiếp theo là của ai?` : "Tất cả hộp quà đã có chủ!";
+  $("ownedN").textContent = `🎁 ${owned} hộp quà đã có chủ`;
+  $("ownedSub").textContent = left ? "Hộp tiếp theo là của ai?" : "Tất cả hộp quà đã có chủ!";
   if (!list.length) lv.textContent = "Chưa có UNC nào được ghi hôm nay. Ai mở hàng?";
   for (const p of list) {
     if (p.got) line(lv, p.name, `✅ ${p.got} lượt sáng mai`, "ok");
