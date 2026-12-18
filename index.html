@@ -84,6 +84,9 @@
   .jack div { font-size:13px; margin-top:4px; }
   .owned { background:linear-gradient(135deg,#a80f26,#4a0812); }
   .owned b { font-size:clamp(18px,1.65vw,26px); white-space:nowrap; }
+  #ownedTeams { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-top:10px; }
+  #ownedTeams span { background:rgba(0,0,0,.28); border:1px solid rgba(255,210,77,.35); border-radius:10px; padding:5px 2px; font-size:11px; line-height:1.25; }
+  #ownedTeams span i { display:block; font-style:normal; font-weight:800; font-size:20px; color:#ffd24d; }
   .card.fame { position:relative; text-align:center; padding:16px 18px 14px; border:2px solid var(--gold);
                background:linear-gradient(160deg,#7a1220,#3a060c 60%,#2a0408);
                box-shadow:inset 0 0 0 5px rgba(58,6,12,.9), inset 0 0 0 6px rgba(246,196,83,.55), 0 8px 26px rgba(0,0,0,.45); }
@@ -103,7 +106,7 @@
   #fame .r4 span:first-child, #fame .r5 span:first-child { padding-left:6px; }
   #fame div, #live div { display:flex; justify-content:space-between; gap:8px; font-size:14px; padding:4px 0; }
   #fame div span:last-child, #live div span:last-child { color:var(--gold); font-weight:700; text-align:right; }
-  #live { max-height:max(132px, calc(100vh - 340px)); overflow:auto; }
+  #live { max-height:max(132px, calc(100vh - 510px)); overflow:auto; }
   #live .ok span:last-child { color:#7dffb0; }
   details.card summary { cursor:pointer; color:var(--gold); font-weight:700; font-size:16px; }
   details.card .hint { margin-top:8px; }
@@ -200,7 +203,7 @@ body:not(.owner) .own { display: none !important; }
     <button class="hub" id="hub">🎅</button>
   </div>
   <aside>
-    <div class="card jack owned"><b id="ownedN"></b><div id="ownedSub"></div></div>
+    <div class="card jack owned"><b id="ownedN"></b><div id="ownedSub"></div><div id="ownedTeams"></div></div>
     <div class="card jack own"><b id="jackLeft"></b><div id="jackWho"></div></div>
     <div class="card own">
       <h2>Lì xì còn lại</h2>
@@ -314,6 +317,18 @@ function demoRows() {
 }
 
 // ---------- Tính lượt bốc theo thể lệ ----------
+// Số hộp quà đã có chủ theo từng phòng (cùng quy tắc tính lượt, gồm cả UNC hôm nay)
+const TEAMS = ["PKD1", "PKD2", "PKD3", "Hóa đơn", "KĐT"];
+function teamCounts(rows) {
+  const c = {}, sums = {}, add = t => { t = TEAMS.find(x => x.toLowerCase() === (t || "").toLowerCase()) || t || "Khác"; c[t] = (c[t] || 0) + 1; };
+  for (const r of rows) {
+    if (r.kt) { if (r.amt >= KT_MIN) add(r.prod); }
+    else if (r.amt >= HDKS_MIN) add(r.prod);
+    else { const k = r.date + "|" + r.name; (sums[k] = sums[k] || { team: r.prod, sum: 0 }).sum += r.amt; }
+  }
+  for (const s of Object.values(sums)) if (s.sum >= HDKS_MIN) add(s.team);
+  return c;
+}
 function buildTurns(rows) {
   const out = [], sums = {};
   for (const r of rows) {
@@ -344,12 +359,13 @@ function buildBadges() {
   if (mx >= 2) { weekTop = { n: mx, names: Object.keys(wk).filter(n => wk[n] === mx) }; weekTop.names.forEach(n => add(n, "🎯 Tay săn UNC")); }
 }
 function chips(box, name) { for (const b of badges[name] || []) { const s = document.createElement("span"); s.className = "bdg"; s.textContent = b; box.appendChild(s); } }
-let liveToday = [], allDates = [], sales = {}, allOpened = false;
+let liveToday = [], allDates = [], sales = {}, allOpened = false, allRows = [];
 async function refresh() {
   try {
     let rows;
     if (cfg.sheetUrl) { rows = await loadSheet(cfg.sheetUrl); isDemo = false; } else { rows = demoRows(); isDemo = true; }
     const now = dayKey();
+    allRows = rows;
     liveToday = rows.filter(r => r.date === now);          // UNC của hôm nay: chỉ để hiện "sắp có lượt", sáng mai mới bốc
     rows = rows.filter(r => r.date < now);
     sales = {}; for (const r of rows) sales[r.name] = (sales[r.name] || 0) + r.amt;      // doanh số = tổng mọi UNC đã ghi, kể cả UNC chưa đủ mức bốc
@@ -365,7 +381,7 @@ async function refresh() {
     allOpened = cnt != null && seen >= turns.length;      // không có lượt mới từ buổi quay trước
     shown = localStorage.getItem(doneKey()) || allOpened ? today.length : 0;
     buildBadges(); err = "";
-  } catch (e) { err = e.message; turns = []; today = []; used = 0; shown = 0; liveToday = []; allDates = []; allOpened = false; badges = {}; weekTop = null; sales = {}; }
+  } catch (e) { err = e.message; turns = []; today = []; used = 0; shown = 0; liveToday = []; allDates = []; allOpened = false; allRows = []; badges = {}; weekTop = null; sales = {}; }
   render(); setButtons();
 }
 
@@ -423,6 +439,9 @@ function renderExtras(rev) {
   const owned = Math.min(ENVELOPES.length, turns.length + list.reduce((a, p) => a + p.got, 0)), left = ENVELOPES.length - owned;
   $("ownedN").textContent = `🎁 ${owned} hộp quà đã có chủ`;
   $("ownedSub").textContent = left ? "Hộp tiếp theo là của ai?" : "Tất cả hộp quà đã có chủ!";
+  const tc = teamCounts(allRows), tb = $("ownedTeams"); tb.textContent = "";
+  for (const t of [...TEAMS, ...Object.keys(tc).filter(t => !TEAMS.includes(t))]) {
+    const sp = document.createElement("span"), n = document.createElement("i"); n.textContent = tc[t] || 0; sp.append(n, t); tb.appendChild(sp); }
   if (!list.length) lv.textContent = "Chưa có UNC nào được ghi hôm nay. Ai mở hàng?";
   for (const p of list) {
     if (p.got) line(lv, p.name, `✅ ${p.got} lượt sáng mai`, "ok");
