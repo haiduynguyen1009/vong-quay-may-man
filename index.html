@@ -294,6 +294,7 @@ function cellDate(c) {
   return m ? `${m[3]}-${pad(+m[2])}-${pad(+m[1])}` : "";
 }
 const num = v => typeof v === "number" ? v : Number(String(v ?? "").replace(/[^\d]/g, "")) || 0;   // nhận cả UNC gõ dạng chữ "5.050.000"
+const x2 = v => v === 5612125 ? v * 2 : v;      // riêng UNC đúng 5.612.125 thì tính gấp đôi = 11.224.250 (theo anh Hải 18/12/2026), các số khác giữ nguyên
 function parseTable(tb) {
   const labels = tb.cols.map(c => (c.label || "").trim().toLowerCase());
   const find = re => labels.findIndex(l => re.test(l));
@@ -301,7 +302,7 @@ function parseTable(tb) {
   const miss = [[cDate, "Ngày"], [cName, "Họ tên"], [cProd, "Team"], [cAmt, "UNC"]].filter(x => x[0] < 0).map(x => x[1]);
   if (miss.length) throw new Error("Sheet thiếu cột: " + miss.join(", "));
   return tb.rows.map((r, i) => ({ idx: i, date: cellDate(r.c[cDate]), name: String(r.c[cName]?.v ?? "").trim(), prod: String(r.c[cProd]?.v ?? "").trim(),
-    kt: /kế toán|ke toan|pkd/i.test(String(r.c[cProd]?.v ?? "")), amt: num(r.c[cAmt]?.v) })).filter(r => r.name && r.date);
+    kt: /kế toán|ke toan|pkd/i.test(String(r.c[cProd]?.v ?? "")), amt: x2(num(r.c[cAmt]?.v)) })).filter(r => r.name && r.date);
 }
 function demoRows() {
   const d = new Date(); d.setDate(d.getDate() - 1); const y = dayKey(d);
