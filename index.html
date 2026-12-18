@@ -154,6 +154,8 @@
   @keyframes glow { from { box-shadow:0 0 0 10px var(--gold), 0 0 0 14px #a8781c, 0 0 30px 10px rgba(246,196,83,.5); }
                     to   { box-shadow:0 0 0 10px #fff, 0 0 0 14px var(--gold), 0 0 90px 40px rgba(246,196,83,.95); } }
   @media (prefers-reduced-motion: reduce) { .sticker, .lights i, .stk span, #bnPrize { animation:none; } }
+/* Số lì xì còn lại chỉ hiện khi mở link có đuôi #kho */
+body:not(.owner) .own { display: none !important; }
 </style>
 </head>
 <body>
@@ -196,8 +198,8 @@
     <button class="hub" id="hub">🎅</button>
   </div>
   <aside>
-    <div class="card jack"><b id="jackLeft"></b><div id="jackWho"></div></div>
-    <div class="card">
+    <div class="card jack own"><b id="jackLeft"></b><div id="jackWho"></div></div>
+    <div class="card own">
       <h2>Lì xì còn lại</h2>
       <div id="pool"></div>
       <div id="poolSum"></div>
@@ -241,6 +243,8 @@ const SEGS = [20, 50, 30, 100, 30, 20, 50, 30, 200, 30, 50, 20, 30, 50, 30, 20];
 const SEG_STYLE = { 20: ["#1b7a43", "#fff6e0"], 30: ["#fff6e0", "#3a0a0c"], 50: ["#c8102e", "#fff6e0"], 100: ["#f6c453", "#3a0a0c"], 200: ["#5b0f6b", "#ffe9a8"] };
 
 const $ = id => document.getElementById(id);
+const ownerView = () => document.body.classList.toggle("owner", location.hash === "#kho");
+ownerView(); addEventListener("hashchange", ownerView);
 const cfg = DEFAULTS;   // muốn đổi link sheet hay giờ quay thì sửa DEFAULTS ở trên
 const pad = n => String(n).padStart(2, "0");
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
