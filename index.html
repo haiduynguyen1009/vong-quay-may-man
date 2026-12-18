@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vòng quay Noel may mắn TT KD Online</title>
+<title>Rộn ràng Giáng sinh - Rinh ngay phần thưởng</title>
 <style>
   :root { --bg:#14603a; --bg2:#05241a; --gold:#f6c453; --cream:#fff6e0; --ink:#3a0a0c; }
   * { box-sizing: border-box; }
@@ -11,7 +11,7 @@
          color:var(--cream); background: radial-gradient(circle at 50% 20%, var(--bg), var(--bg2)); }
   header, main { position:relative; z-index:1; }
   header { text-align:center; padding:18px 16px 8px; }
-  h1 { margin:0; font-size:clamp(22px,3.1vw,44px); text-shadow:0 3px 0 rgba(0,0,0,.35); color:var(--gold); letter-spacing:.5px; }
+  h1 { margin:0; font-size:clamp(20px,2.55vw,44px); text-shadow:0 3px 0 rgba(0,0,0,.35); color:var(--gold); letter-spacing:.5px; }
   #status { margin-top:8px; font-size:17px; min-height:24px; }
   #countdown { font-variant-numeric: tabular-nums; font-weight:700; color:var(--gold); }
   #player { margin:10px auto 0; visibility:hidden; min-height:88px; width:fit-content; max-width:92vw; padding:8px 26px; border-radius:26px;
@@ -101,7 +101,7 @@
   #fame .r4 span:first-child, #fame .r5 span:first-child { padding-left:6px; }
   #fame div, #live div { display:flex; justify-content:space-between; gap:8px; font-size:14px; padding:4px 0; }
   #fame div span:last-child, #live div span:last-child { color:var(--gold); font-weight:700; text-align:right; }
-  #live { max-height:132px; overflow:auto; }
+  #live { max-height:max(132px, calc(100vh - 340px)); overflow:auto; }
   #live .ok span:last-child { color:#7dffb0; }
   details.card summary { cursor:pointer; color:var(--gold); font-weight:700; font-size:16px; }
   details.card .hint { margin-top:8px; }
@@ -169,7 +169,7 @@ body:not(.owner) .own { display: none !important; }
 <div class="sticker" style="right:3%;bottom:5%">🔔</div>
 <button id="btnMusic" class="off">🔔 Bấm để bật nhạc</button>
 <header>
-  <h1>🎄 VÒNG QUAY NOEL MAY MẮN TT KD ONLINE 🎄</h1>
+  <h1>🎄 RỘN RÀNG GIÁNG SINH - RINH NGAY PHẦN THƯỞNG 🎄</h1>
   <div id="status"></div>
   <div id="player"></div>
 </header>
@@ -208,16 +208,6 @@ body:not(.owner) .own { display: none !important; }
       <h2>Hôm nay ai sắp có lượt <span id="liveDate"></span></h2>
       <div id="live"></div>
     </div>
-    <details class="card">
-      <summary>Thể lệ</summary>
-      <div class="hint" style="font-size:13px;opacity:.9">
-        Kế toán: mỗi UNC từ 10 triệu được 1 lượt bốc.<br>
-        Hóa đơn + Ký số: tổng UNC trong ngày từ 5 triệu được 1 lượt bốc.<br>
-        Một ngày có nhiều UNC thì bốc nhiều lần. 128 lì xì, mệnh giá 20K đến 200K.<br>
-        Bốc lúc 8h00 mỗi sáng cho UNC của ngày làm việc trước đó.<br>
-        <span style="opacity:.7">Tiếng cười: Dragon Studio.</span>
-      </div>
-    </details>
   </aside>
 </main>
 <div id="banner">
@@ -581,8 +571,8 @@ function drawCard(t) {
   x.strokeStyle = "#f6c453"; x.lineWidth = 8; x.beginPath(); x.roundRect(36, 36, W - 72, H - 72, 36); x.stroke();
   const F = '-apple-system, "Segoe UI", Arial, sans-serif', mid = W / 2;
   const fitText = (s, y, size, weight, max) => { do x.font = `${weight} ${size}px ${F}`; while (x.measureText(s).width > max && (size -= 4) > 20); x.fillText(s, mid, y); };
-  x.textAlign = "center"; x.fillStyle = "#f6c453"; fitText("🎄 VÒNG QUAY NOEL MAY MẮN 🎄", 150, 50, 800, 920);
-  x.fillStyle = "#fff6e0"; x.font = "500 30px " + F; x.fillText("TT KD ONLINE", mid, 200);
+  x.textAlign = "center"; x.fillStyle = "#f6c453"; fitText("🎄 RỘN RÀNG GIÁNG SINH 🎄", 150, 50, 800, 920);
+  x.fillStyle = "#fff6e0"; x.font = "500 30px " + F; x.fillText("RINH NGAY PHẦN THƯỞNG · TT KD ONLINE", mid, 200);
   x.fillStyle = "#f6c453"; x.font = "800 40px " + F; x.fillText("⭐  V I N H   D A N H  ⭐", mid, 330);
   x.fillStyle = "#fff6e0"; fitText(t.name, 450, 88, 800, 940);
   const bd = (badges[t.name] || []).join("   ·   ");
