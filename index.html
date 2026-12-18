@@ -768,6 +768,43 @@ $("btnReload").onclick = async () => { firedFor = ""; await refresh(); };
 $("btnTest").onclick = testSpin;
 $("btnSkip").onclick = () => { skip = true; go && go(); $("bnClose").click(); };
 
+// ---------- Ảnh thống kê người đã có lượt quay (mở trang với ?thongke) ----------
+function drawStats() {
+  const ppl = {};
+  for (const r of liveToday) { const p = ppl[r.name] = ppl[r.name] || { name: r.name, team: r.prod, got: 0, sum: 0, amt: 0 };
+    p.amt += r.amt; if (!p.team) p.team = r.prod;
+    if (r.kt) { if (r.amt >= KT_MIN) p.got++; } else p.sum += r.amt; }
+  const list = Object.values(ppl).map(p => { if (p.sum >= HDKS_MIN) p.got++; return p; }).filter(p => p.got);   // giữ thứ tự ghi trong sheet
+  const W = 1080, RH = 78, H = 420 + Math.max(1, list.length) * RH + 150, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d"), g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#14603a"); g.addColorStop(1, "#05241a");
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.strokeStyle = "#f6c453"; x.lineWidth = 6; x.beginPath(); x.roundRect(28, 28, W - 56, H - 56, 30); x.stroke();
+  const F = '-apple-system, "Segoe UI", Arial, sans-serif', now = new Date(), turnsN = list.reduce((a, p) => a + p.got, 0);
+  x.textAlign = "center"; x.fillStyle = "#f6c453"; x.font = "800 50px " + F; x.fillText("🎄 RỘN RÀNG GIÁNG SINH 🎄", W / 2, 120);
+  x.fillStyle = "#fff6e0"; x.font = "600 30px " + F; x.fillText("RINH NGAY PHẦN THƯỞNG · TT KD ONLINE", W / 2, 170);
+  x.fillStyle = "#f6c453"; x.font = "800 40px " + F; x.fillText("ĐÃ CÓ LƯỢT QUAY HÔM NAY", W / 2, 250);
+  x.fillStyle = "#fff6e0"; x.font = "500 28px " + F; x.fillText(`Cập nhật ${pad(now.getHours())}:${pad(now.getMinutes())} ngày ${vnDate(dayKey())}`, W / 2, 296);
+  x.font = "600 24px " + F; x.fillStyle = "rgba(255,246,224,.75)";
+  x.textAlign = "left"; x.fillText("Họ tên", 100, 366); x.fillText("Team", 560, 366);
+  x.textAlign = "right"; x.fillText("UNC", 870, 366); x.fillText("Lượt", W - 90, 366);
+  let y = 386;
+  if (!list.length) { x.textAlign = "center"; x.fillStyle = "#fff6e0"; x.font = "500 32px " + F; x.fillText("Chưa ai có lượt. Ai mở hàng hôm nay?", W / 2, y + 50); y += RH; }
+  list.forEach((p, i) => {
+    x.fillStyle = i % 2 ? "rgba(0,0,0,.18)" : "rgba(0,0,0,.32)"; x.beginPath(); x.roundRect(64, y, W - 128, RH - 10, 14); x.fill();
+    x.textAlign = "left"; x.fillStyle = "#fff6e0"; x.font = "600 30px " + F; x.fillText(`${i + 1}. ${p.name}`, 90, y + 45);
+    x.font = "500 26px " + F; x.fillStyle = "rgba(255,246,224,.85)"; x.fillText(p.team || "–", 560, y + 44);
+    x.textAlign = "right"; x.fillStyle = "#fff6e0"; x.font = "600 28px " + F; x.fillText(p.amt.toLocaleString("vi-VN"), 870, y + 45);
+    x.fillStyle = "#f6c453"; x.font = "800 32px " + F; x.fillText("🎟 " + p.got, W - 90, y + 46);
+    y += RH; });
+  x.textAlign = "center"; x.fillStyle = "#f6c453"; x.font = "800 36px " + F; x.fillText(`${list.length} người · ${turnsN} lượt quay`, W / 2, y + 62);
+  x.fillStyle = "#fff6e0"; x.font = "500 26px " + F; x.fillText(`Quay lúc ${cfg.spinTime} buổi sáng làm việc tới. Còn kịp ghi tên hôm nay!`, W / 2, y + 108);
+  return c;
+}
+if (/[?&]thongke\b/.test(location.search)) {      // chế độ xuất ảnh: chỉ hiện ảnh thống kê, không chạy vòng quay
+  (async () => { await refresh(); const c = drawStats(); document.body.textContent = ""; document.body.style.cssText = "margin:0;background:#05241a";
+    c.style.cssText = "display:block;margin:0 auto;max-width:100%"; document.body.appendChild(c);
+    document.documentElement.dataset.png = err ? "ERR:" + err : c.toDataURL("image/png"); })();
+} else
 (async () => { draw(); await refresh(); tick(); setInterval(tick, 1000);
   setInterval(() => { if (!spinning && !firing) refresh(); }, 5 * 60 * 1000);   // cập nhật bảng "sắp có lượt" trong ngày
 })();
