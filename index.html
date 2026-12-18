@@ -229,7 +229,7 @@
 <script>
 // ====== CẤU HÌNH ======
 const DEFAULTS = {
-  sheetUrl: "https://docs.google.com/spreadsheets/d/1TN0EP9jmbViaYg_18ETUKjtys8ZThbC2Rmj9OBRlzFc/edit",
+  sheetUrl: "https://docs.google.com/spreadsheets/d/1TN0EP9jmbViaYg_18ETUKjtys8ZThbC2Rmj9OBRlzFc/edit?gid=1491634957",
   spinTime: "08:00"
 };
 const POOL = [[20000, 30], [30000, 50], [50000, 40], [100000, 5], [200000, 3]];   // mệnh giá, số chiếc = 128 lì xì
@@ -247,6 +247,7 @@ const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-
 const vnDate = d => d.split("-").reverse().join("/");
 const money = n => n.toLocaleString("vi-VN") + " đ";
 const doneKey = () => "vq-done-" + dayKey();
+const CNT_KEY = "vq-opened";     // số lượt đã mở trên máy này
 
 let turns = [], today = [], used = 0, shown = 0, dataDate = "", err = "", isDemo = false;
 let rot = 0, spinning = false, skip = false;
@@ -298,14 +299,15 @@ function cellDate(c) {
   m = String(c.f || c.v).trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);
   return m ? `${m[3]}-${pad(+m[2])}-${pad(+m[1])}` : "";
 }
+const num = v => typeof v === "number" ? v : Number(String(v ?? "").replace(/[^\d]/g, "")) || 0;   // nhận cả UNC gõ dạng chữ "5.050.000"
 function parseTable(tb) {
   const labels = tb.cols.map(c => (c.label || "").trim().toLowerCase());
   const find = re => labels.findIndex(l => re.test(l));
-  const cDate = find(/ngày|date/), cName = find(/họ.*tên|tên|nhân viên|name/), cProd = find(/sản phẩm|loại|nhóm|product/), cAmt = find(/unc|số tiền|doanh số|giá trị/);
-  const miss = [[cDate, "Ngày"], [cName, "Họ tên"], [cProd, "Sản phẩm"], [cAmt, "UNC"]].filter(x => x[0] < 0).map(x => x[1]);
+  const cDate = find(/ngày|date/), cName = find(/họ.*tên|tên|nhân viên|name/), cProd = find(/team|sản phẩm|loại|nhóm|product/), cAmt = find(/unc|số tiền|doanh số|giá trị/);
+  const miss = [[cDate, "Ngày"], [cName, "Họ tên"], [cProd, "Team"], [cAmt, "UNC"]].filter(x => x[0] < 0).map(x => x[1]);
   if (miss.length) throw new Error("Sheet thiếu cột: " + miss.join(", "));
   return tb.rows.map((r, i) => ({ idx: i, date: cellDate(r.c[cDate]), name: String(r.c[cName]?.v ?? "").trim(), prod: String(r.c[cProd]?.v ?? "").trim(),
-    kt: /kế toán|ke toan/i.test(String(r.c[cProd]?.v ?? "")), amt: Number(r.c[cAmt]?.v) || 0 })).filter(r => r.name && r.date);
+    kt: /kế toán|ke toan/i.test(String(r.c[cProd]?.v ?? "")), amt: num(r.c[cAmt]?.v) })).filter(r => r.name && r.date);
 }
 function demoRows() {
   const d = new Date(); d.setDate(d.getDate() - 1); const y = dayKey(d);
@@ -343,7 +345,7 @@ function buildBadges() {
   if (mx >= 2) { weekTop = { n: mx, names: Object.keys(wk).filter(n => wk[n] === mx) }; weekTop.names.forEach(n => add(n, "🎯 Tay săn UNC")); }
 }
 function chips(box, name) { for (const b of badges[name] || []) { const s = document.createElement("span"); s.className = "bdg"; s.textContent = b; box.appendChild(s); } }
-let liveToday = [], allDates = [], sales = {};
+let liveToday = [], allDates = [], sales = {}, allOpened = false;
 async function refresh() {
   try {
     let rows;
@@ -355,18 +357,24 @@ async function refresh() {
     turns = buildTurns(rows);
     allDates = [...new Set(rows.map(r => r.date))].sort();
     dataDate = allDates[allDates.length - 1] || "";
-    today = turns.filter(t => t.date === dataDate);
-    used = turns.length - today.length;
-    shown = localStorage.getItem(doneKey()) ? today.length : 0;
+    // Máy đã từng quay nhớ số lượt đã mở: ngày nào lỡ không quay (cuối tuần, nghỉ) thì dồn sang buổi quay kế tiếp, không bị bỏ qua
+    let first = turns.findIndex(t => t.date === dataDate); if (first < 0) first = turns.length;
+    const cnt = isDemo ? null : localStorage.getItem(CNT_KEY), seen = cnt == null ? first : +cnt;
+    const start = Math.min(seen, first);
+    today = turns.slice(start);
+    used = start;
+    allOpened = cnt != null && seen >= turns.length;      // không có lượt mới từ buổi quay trước
+    shown = localStorage.getItem(doneKey()) || allOpened ? today.length : 0;
     buildBadges(); err = "";
-  } catch (e) { err = e.message; turns = []; today = []; used = 0; shown = 0; liveToday = []; allDates = []; badges = {}; weekTop = null; sales = {}; }
+  } catch (e) { err = e.message; turns = []; today = []; used = 0; shown = 0; liveToday = []; allDates = []; allOpened = false; badges = {}; weekTop = null; sales = {}; }
   render(); setButtons();
 }
 
 // ---------- Hiển thị ----------
 function render() {
   $("count").textContent = today.length;
-  $("listDate").textContent = dataDate ? " · UNC ngày " + vnDate(dataDate) : "";
+  const d0 = today[0]?.date || dataDate;
+  $("listDate").textContent = !dataDate ? "" : " · UNC " + (d0 < dataDate ? `từ ${vnDate(d0).slice(0, 5)} đến ${vnDate(dataDate).slice(0, 5)}` : "ngày " + vnDate(dataDate));
   const ul = $("turns"); ul.textContent = "";
   today.forEach((t, i) => {
     const li = document.createElement("li"); if (spinning && i === shown) li.className = "now";
@@ -527,7 +535,7 @@ async function runDay() {
     await announce(WISHES[i % WISHES.length], t.name, t.prize, LEVEL[t.prize], t);
   }
   shown = today.length; spinning = session = false; skip = false; auto = false; musicBack();
-  if (!isDemo) localStorage.setItem(doneKey(), "1"); else demoDone = dayKey();
+  if (!isDemo) { localStorage.setItem(doneKey(), "1"); localStorage.setItem(CNT_KEY, turns.length); } else demoDone = dayKey();
   setPlayer(null); render(); setButtons();
 }
 let demoDone = "";
@@ -741,14 +749,15 @@ async function tick() {
   if (dayKey() !== curDay) { curDay = dayKey(); await refresh(); }
   const now = new Date(), [h, m] = cfg.spinTime.split(":").map(Number);
   const target = new Date(now); target.setHours(h, m, 0, 0);
-  const done = localStorage.getItem(doneKey()) || demoDone === curDay;
+  const done = localStorage.getItem(doneKey()) || demoDone === curDay || allOpened;
   let msg;
   if (err) msg = "⚠ " + err;
   else if (spinning) msg = go ? "Mời người có tên bấm QUAY!" : "Đang bốc lì xì...";
-  else if (done) msg = `Đã bốc xong hôm nay. Hẹn ${cfg.spinTime} sáng mai.`;
+  else if (done) msg = `Đã bốc xong các lượt. Hẹn ${cfg.spinTime} buổi sáng tới.`;
   else if (now < target) { const s = Math.floor((target - now) / 1000);
     msg = `Còn <span id="countdown">${pad(Math.floor(s / 3600))}:${pad(Math.floor(s % 3600 / 60))}:${pad(s % 60)}</span> nữa đến giờ bốc lì xì ${cfg.spinTime}`; }
-  else if (!today.length) msg = dataDate ? `Ngày ${vnDate(dataDate)} chưa có UNC nào đủ điều kiện bốc.` : "Sheet chưa có dữ liệu UNC.";
+  else if (!today.length) msg = dataDate ? `Ngày ${vnDate(dataDate)} chưa có UNC nào đủ điều kiện bốc.`
+    : liveToday.length ? `Hôm nay đã ghi ${liveToday.length} UNC. Hẹn ${cfg.spinTime} buổi sáng làm việc tới bốc lì xì!` : "Sheet chưa có dữ liệu UNC.";
   else msg = "Đến giờ bốc lì xì!";
   if (isDemo && !err) msg += " · đang dùng dữ liệu mẫu, chưa gắn link Sheet";
   $("status").innerHTML = msg;
