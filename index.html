@@ -229,7 +229,7 @@ const DEFAULTS = {
 };
 const POOL = [[20000, 30], [30000, 50], [50000, 40], [100000, 5], [200000, 3]];   // mệnh giá, số chiếc = 128 lì xì
 const KT_MIN = 10000000;      // Kế toán: mỗi UNC từ 10tr = 1 lượt
-const HDKS_MIN = 5000000;     // Hóa đơn + Ký số: tổng UNC trong ngày từ 5tr = 1 lượt
+const HDKS_MIN = 5000000;     // Hóa đơn + Ký số: mỗi UNC từ 5tr = 1 lượt; các UNC nhỏ hơn thì cộng gộp trong ngày, đủ 5tr = 1 lượt
 const SEED = "PKD2-LIXI-NOEL-2026";   // đổi chuỗi này là đổi thứ tự 128 lì xì; không đổi giữa chừng chương trình
 // 16 ô trên vòng quay (nghìn đồng). Xác suất thật theo số lì xì còn lại, không theo độ rộng ô.
 const SEGS = [20, 50, 30, 100, 30, 20, 50, 30, 200, 30, 50, 20, 30, 50, 30, 20];
@@ -318,7 +318,8 @@ function buildTurns(rows) {
   const out = [], sums = {};
   for (const r of rows) {
     if (r.kt) { if (r.amt >= KT_MIN) out.push({ date: r.date, idx: r.idx, name: r.name, amt: r.amt, prod: r.prod, why: "Kế toán · UNC " + money(r.amt) }); }
-    else { const k = r.date + "|" + r.name; (sums[k] = sums[k] || { date: r.date, idx: r.idx, name: r.name, sum: 0 }).sum += r.amt; }
+    else if (r.amt >= HDKS_MIN) out.push({ date: r.date, idx: r.idx, name: r.name, amt: r.amt, prod: r.prod || "Hóa đơn + Ký số", why: (r.prod || "Hóa đơn + Ký số") + " · UNC " + money(r.amt) });   // mỗi UNC đủ mức là một lượt
+    else { const k = r.date + "|" + r.name; (sums[k] = sums[k] || { date: r.date, idx: r.idx, name: r.name, sum: 0 }).sum += r.amt; }    // các UNC nhỏ dưới 5tr thì cộng gộp trong ngày
   }
   for (const s of Object.values(sums)) if (s.sum >= HDKS_MIN) out.push({ date: s.date, idx: s.idx, name: s.name, amt: s.sum, prod: "Hóa đơn + Ký số", total: true, why: "Hóa đơn + Ký số · tổng UNC " + money(s.sum) });
   out.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.idx - b.idx);
@@ -415,7 +416,7 @@ function renderExtras(rev) {
   // Hôm nay ai sắp có lượt
   const lv = $("live"), ppl = {}; lv.textContent = ""; $("liveDate").textContent = "· " + vnDate(dayKey()).slice(0, 5);
   for (const r of liveToday) { const p = ppl[r.name] = ppl[r.name] || { name: r.name, got: 0, sum: 0 };
-    if (r.kt) { if (r.amt >= KT_MIN) p.got++; } else p.sum += r.amt; }
+    if (r.kt) { if (r.amt >= KT_MIN) p.got++; } else if (r.amt >= HDKS_MIN) p.got++; else p.sum += r.amt; }
   const list = Object.values(ppl).map(p => { if (p.sum >= HDKS_MIN) { p.got++; p.need = 0; } else p.need = p.sum > 0 ? HDKS_MIN - p.sum : 0; return p; })
     .filter(p => p.got || p.need).sort((x, y) => y.got - x.got || x.need - y.need);
   // Hộp quà đã có chủ = lượt đã quay hoặc đang chờ quay + lượt vừa giành được hôm nay
@@ -781,7 +782,7 @@ function drawStats() {
   const ppl = {};
   for (const r of liveToday) { const p = ppl[r.name] = ppl[r.name] || { name: r.name, team: r.prod, got: 0, sum: 0, amt: 0 };
     p.amt += r.amt; if (!p.team) p.team = r.prod;
-    if (r.kt) { if (r.amt >= KT_MIN) p.got++; } else p.sum += r.amt; }
+    if (r.kt) { if (r.amt >= KT_MIN) p.got++; } else if (r.amt >= HDKS_MIN) p.got++; else p.sum += r.amt; }
   const list = Object.values(ppl).map(p => { if (p.sum >= HDKS_MIN) p.got++; return p; }).filter(p => p.got);   // giữ thứ tự ghi trong sheet
   const W = 1080, RH = 78, H = 420 + Math.max(1, list.length) * RH + 150, c = document.createElement("canvas"); c.width = W; c.height = H;
   const x = c.getContext("2d"), g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#14603a"); g.addColorStop(1, "#05241a");
