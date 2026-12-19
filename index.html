@@ -27,7 +27,7 @@
   #bnSub { white-space:pre-line; line-height:1.45; font-size:clamp(15px,1.9vw,20px); font-weight:800; margin:-6px 0 16px; }
   #bnBox .row { justify-content:center; }
   #bnBox button.ghost { color:var(--ink); border-color:rgba(58,10,12,.5); }
-  main { display:grid; grid-template-columns:minmax(280px,360px) auto minmax(280px,360px); gap:36px; justify-content:center; align-items:center; padding:8px 16px 16px; }
+  main { display:grid; grid-template-columns:minmax(280px,440px) auto minmax(280px,440px); gap:36px; justify-content:center; align-items:center; padding:8px 16px 16px; }
   @media (max-width: 1150px) { main { grid-template-columns:1fr; justify-items:center; } .wheel-wrap { order:-1; } aside { width:min(92vw,440px); } }
   .wheel-wrap { position:relative; width:min(92vw, 864px, max(432px, calc((100vh - 215px) * .8))); aspect-ratio:1; margin-top:20px; }
   .wheel-wrap { border-radius:50%; box-shadow:0 0 0 10px var(--gold), 0 0 0 14px #a8781c, 0 18px 50px rgba(0,0,0,.5); }
@@ -43,7 +43,7 @@
   .card { background:rgba(0,0,0,.25); border:1px solid rgba(246,196,83,.35); border-radius:14px; padding:16px; margin-bottom:16px; }
   .card h2 { margin:0 0 10px; font-size:16px; color:var(--gold); }
   .card h2 span { font-weight:400; }
-  #turns { margin:0; padding:0; list-style:none; max-height:max(92px, calc(100vh - 775px)); overflow:hidden auto; }
+  #turns { margin:0; padding:0; list-style:none; max-height:max(92px, calc(100vh - 820px)); overflow:hidden auto; }
   #turns li { display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px dashed rgba(255,246,224,.2); font-size:15px; }
   #turns li small { display:block; font-size:12px; opacity:.7; }
   #turns li b { white-space:nowrap; color:var(--gold); font-size:17px; }
@@ -88,21 +88,21 @@
   #ownedTeams { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-top:10px; }
   #ownedTeams span { background:rgba(0,0,0,.28); border:1px solid rgba(255,210,77,.35); border-radius:10px; padding:5px 2px; font-size:11px; line-height:1.25; }
   #ownedTeams span i { display:block; font-style:normal; font-weight:800; font-size:20px; color:#ffd24d; }
-  .card.fame { position:relative; text-align:center; padding:16px 18px 14px; border:2px solid var(--gold);
+  .card.fame { position:relative; text-align:center; padding:16px 15px 14px; border:2px solid var(--gold);
                background:linear-gradient(160deg,#7a1220,#3a060c 60%,#2a0408);
                box-shadow:inset 0 0 0 5px rgba(58,6,12,.9), inset 0 0 0 6px rgba(246,196,83,.55), 0 8px 26px rgba(0,0,0,.45); }
-  .card.fame h2 { margin:0; font-size:17px; letter-spacing:1px; white-space:nowrap; text-transform:uppercase; font-family:Georgia, "Times New Roman", serif; }
-  .card.fame p { margin:4px 0 8px; font-size:12px; font-style:italic; opacity:.85; }
+  .card.fame h2 { margin:0; font-size:21px; letter-spacing:1px; white-space:nowrap; text-transform:uppercase; font-family:Georgia, "Times New Roman", serif; }
+  .card.fame p { margin:5px 0 9px; font-size:14px; font-style:italic; opacity:.85; }
   .card.fame p::before, .card.fame p::after { content:" ❖ "; color:var(--gold); font-style:normal; }
   #fame div { align-items:center; border-bottom:1px solid rgba(246,196,83,.22); padding:5px 4px !important; text-align:left; white-space:pre; }
   #fame div:last-child { border-bottom:0; }
-  #fame div { display:grid !important; grid-template-columns:minmax(0,1fr) 34px 66px 44px; gap:6px; }
+  #fame div { display:grid !important; grid-template-columns:minmax(0,1fr) 34px 74px 52px; gap:4px; font-size:18px !important; }
   #fame div span { text-align:right; font-variant-numeric:tabular-nums; }
   #fame div span:first-child { text-align:left; overflow:hidden; text-overflow:ellipsis; }
   #fame div span:nth-child(3) { color:var(--cream); font-weight:700; }
-  #fame .hd { font-size:11px !important; opacity:.8; padding:0 4px 3px !important; }
+  #fame .hd { font-size:13px !important; opacity:.8; padding:0 4px 3px !important; }
   #fame .hd span { color:var(--cream) !important; font-weight:500 !important; }
-  #fame .r1 { font-size:15px !important; font-weight:800; border-radius:8px; border-bottom:0;
+  #fame .r1 { font-size:18.5px !important; font-weight:800; border-radius:8px; border-bottom:0;
               background:linear-gradient(90deg,rgba(246,196,83,.32),rgba(246,196,83,.08)); }
   #fame .r4 span:first-child, #fame .r5 span:first-child { padding-left:6px; }
   #fame div, #live div { display:flex; justify-content:space-between; gap:8px; font-size:14px; padding:4px 0; }
@@ -165,13 +165,14 @@
   body.lite.flash::after { display:none; }
   body.lite #banner.lv4 #bnBox, body.lite #banner.lv5 #bnBox { animation:pop .4s ease-out; box-shadow:0 0 0 8px #ffd24d; }
   @media (prefers-reduced-motion: reduce) { .sticker, .lights i, .stk span, #bnPrize { animation:none; } }
+@media (max-width: 480px) { .card.fame h2 { font-size:16px; letter-spacing:0; } .card.fame p { font-size:12px; } #fame div, #fame .r1 { font-size:15px !important; } #fame div { grid-template-columns:minmax(0,1fr) 30px 60px 42px; } }
 /* Số lì xì còn lại chỉ hiện khi mở link có đuôi #kho */
 #histNote:empty { display:none; }
 @media (max-height: 880px) and (min-width: 1151px) {      /* màn hình laptop thấp: thu gọn cho vừa một màn hình */
   .lights { height:20px; } header { padding:4px 16px 2px; } #status { margin-top:2px; } #btnMusic { top:26px; }
   #player { margin-top:4px; min-height:80px; padding:4px 24px; font-size:22px; } #player .ach { font-size:17px; }
   main { padding:2px 16px 6px; } .wheel-wrap { margin-top:24px; width:max(380px, calc((100vh - 243px) * .92)); }
-  .card { padding:10px 14px; margin-bottom:8px; } .card.fame { padding:12px 16px 8px; } .card.fame p { margin:2px 0 4px; } #fame div { padding:2px 4px !important; }
+  .card { padding:10px 14px; margin-bottom:8px; } .card.fame { padding:12px 16px 8px; } .card.fame p { margin:2px 0 4px; } #fame div { padding:2px 4px !important; font-size:16px !important; } .card.fame h2 { font-size:19px; } .card.fame p { font-size:12px; } #fame .hd { font-size:12px !important; } #fame .r1 { font-size:17px !important; }
   #turns { max-height:max(92px, calc(100vh - 572px)); }
 }
 .rem { display:inline-block; margin-left:8px; padding:1px 8px; border-radius:999px; font-size:12px; font-weight:700; white-space:nowrap; color:#7dffb0; background:rgba(125,255,176,.12); border:1px solid rgba(125,255,176,.45); }
@@ -468,6 +469,13 @@ function line(box, left, right, cls) {
   const d = document.createElement("div"), a = document.createElement("span"), b = document.createElement("span");
   a.textContent = left; b.textContent = right; if (cls) d.className = cls; d.append(a, b); box.appendChild(d);
 }
+function fitFame() {               // tên dài thì cả 5 tên cùng nhỏ lại một chút để hiện đủ họ tên, không bị cắt "..."
+  const names = [...document.querySelectorAll("#fame div:not(.hd) span:first-child")];
+  names.forEach(n => n.style.fontSize = "");
+  if (!names.length || !names[0].clientWidth) return;
+  for (let px = parseFloat(getComputedStyle(names[0]).fontSize); px >= 11 && names.some(n => n.scrollWidth > n.clientWidth); px -= .5) names.forEach(n => n.style.fontSize = px + "px");
+}
+addEventListener("resize", fitFame);
 function renderExtras(rev) {
   // Ô 200K
   const jw = rev.filter(t => t.prize === 200000), jl = POOL.find(p => p[0] === 200000)[1] - jw.length;
@@ -484,6 +492,7 @@ function renderExtras(rev) {
   else row(["", "Lượt", "Doanh số", "Lì xì"], "hd");
   top5.forEach((p, i) => row([["🥇", "🥈", "🥉", "4", "5"][i] + "  " + p.name, p.n,
     (sales[p.name] / 1e6).toLocaleString("vi-VN", { maximumFractionDigits: 1 }) + " tr", p.li ? p.li / 1000 + "K" : "–"], "r" + (i + 1)));
+  fitFame();
   // Hôm nay ai sắp có lượt
   const lv = $("live"), ppl = {}; lv.textContent = ""; $("liveDate").textContent = "· " + vnDate(dayKey()).slice(0, 5);
   for (const r of liveToday) { const p = ppl[r.name] = ppl[r.name] || { name: r.name, got: 0, sum: 0 };
