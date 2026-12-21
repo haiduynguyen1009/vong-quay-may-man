@@ -109,6 +109,9 @@
   #fame div span:last-child, #live div span:last-child { color:var(--gold); font-weight:700; text-align:right; }
   #live { max-height:max(132px, calc(100vh - 510px)); overflow:auto; }
   #live .ok span:last-child { color:#7dffb0; }
+  #liveSum { display:flex; justify-content:space-between; align-items:baseline; margin:-2px 0 8px; padding:6px 10px; border-radius:10px; background:rgba(246,196,83,.12); border:1px solid rgba(246,196,83,.35); font-size:14px; }
+  #liveSum[hidden] { display:none; }
+  #liveSum b { color:var(--gold); font-size:20px; }
   details.card summary { cursor:pointer; color:var(--gold); font-weight:700; font-size:16px; }
   details.card .hint { margin-top:8px; }
   /* ---- Hiệu ứng theo mệnh giá: lv1 = 20K ... lv5 = 200K ---- */
@@ -230,6 +233,7 @@ body:not(.owner) .own { display: none !important; }
     </div>
     <div class="card">
       <h2>Hôm nay ai sắp có lượt <span id="liveDate"></span></h2>
+      <div id="liveSum" hidden></div>
       <div id="live"></div>
     </div>
   </aside>
@@ -506,6 +510,9 @@ function renderExtras(rev) {
   const tc = teamCounts(allRows), tb = $("ownedTeams"); tb.textContent = "";
   for (const t of [...TEAMS, ...Object.keys(tc).filter(t => !TEAMS.includes(t))]) {
     const sp = document.createElement("span"), n = document.createElement("i"); n.textContent = tc[t] || 0; sp.append(n, t); tb.appendChild(sp); }
+  const liveN = list.reduce((a, p) => a + p.got, 0), ls = $("liveSum"); ls.textContent = ""; ls.hidden = !liveN;
+  if (liveN) { const l = document.createElement("span"), r = document.createElement("span"), n = document.createElement("b");
+    l.textContent = "Tổng lượt quay sáng mai"; n.textContent = liveN + " lượt"; r.append(n, ` · ${list.filter(p => p.got).length} người`); ls.append(l, r); }
   if (!list.length) lv.textContent = "Chưa có UNC nào được ghi hôm nay. Ai mở hàng?";
   for (const p of list) {
     if (p.got) line(lv, p.name, `✅ ${p.got} lượt sáng mai`, "ok");
