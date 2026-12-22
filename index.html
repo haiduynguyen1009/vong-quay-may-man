@@ -258,6 +258,8 @@ const DEFAULTS = {
   historyUrl: ""      // link /exec của mã Apps Script gắn trong sheet (file lich-su-apps-script.gs); để trống thì chỉ lưu lịch sử trên máy
 };
 const POOL = [[20000, 30], [30000, 50], [50000, 40], [100000, 5], [200000, 3]];   // mệnh giá, số chiếc = 128 lì xì
+const EXTRA = [[20000, 7], [30000, 6], [50000, 6], [100000, 1]];   // bổ sung 22/12/2026: 20 bao nối sau 128 bao cũ (lượt 129 trở đi), không đổi thứ tự 128 bao đầu
+const POOL_ALL = POOL.map(([v, n]) => [v, n + ((EXTRA.find(e => e[0] === v) || [])[1] || 0)]);
 const KT_MIN = 10000000;      // Kế toán: mỗi UNC từ 10tr = 1 lượt; các UNC kế toán nhỏ hơn thì cộng gộp trong ngày, đủ 10tr = 1 lượt
 const HDKS_MIN = 5000000;     // Hóa đơn + Ký số: mỗi UNC từ 5tr = 1 lượt; các UNC nhỏ hơn thì cộng gộp trong ngày, đủ 5tr = 1 lượt
 const SEED = "PKD2-LIXI-NOEL-2026";   // đổi chuỗi này là đổi thứ tự 128 lì xì; không đổi giữa chừng chương trình
@@ -335,7 +337,10 @@ const ENVELOPES = (() => {       // 128 lì xì xếp sẵn một lần; lượt
     const lo = Math.ceil(BIG_FROM + k * span) + 2, hi = Math.floor(BIG_FROM + (k + 1) * span) - 2;
     out[lo + Math.floor(r() * (hi - lo + 1))] = v; });
   let q = 0; for (let i = 0; i < out.length; i++) if (!out[i]) out[i] = small[q++];
-  return out;
+  const r2 = rng(SEED + "|bo-sung-1"), add = [];        // đợt bổ sung xáo riêng, chỉ nối vào cuối
+  for (const [v, n] of EXTRA) for (let i = 0; i < n; i++) add.push(v);
+  for (let i = add.length - 1; i > 0; i--) { const j = Math.floor(r2() * (i + 1)); [add[i], add[j]] = [add[j], add[i]]; }
+  return out.concat(add);
 })();
 
 // ---------- Đọc Google Sheet (JSONP) ----------
@@ -481,7 +486,7 @@ function render() {
   const nowLi = ul.querySelector(".now"); if (nowLi) ul.scrollTop = nowLi.offsetTop - ul.offsetTop - 40;     // danh sách dài thì cuộn tới người đang quay
   const given = ENVELOPES.slice(0, Math.min(ENVELOPES.length, used + shown));
   $("pool").textContent = "";
-  for (const [v, n] of POOL) {
+  for (const [v, n] of POOL_ALL) {
     const d = document.createElement("div"), b = document.createElement("b");
     b.textContent = n - given.filter(x => x === v).length; d.append(b, v / 1000 + "K"); $("pool").appendChild(d);
   }
