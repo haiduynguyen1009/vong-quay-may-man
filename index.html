@@ -85,6 +85,10 @@
   .jack div { font-size:13px; margin-top:4px; }
   .owned { background:linear-gradient(135deg,#a80f26,#4a0812); }
   .owned b { font-size:clamp(18px,1.65vw,26px); white-space:nowrap; }
+  #cdBox { display:flex; align-items:center; justify-content:center; gap:10px; margin:0 0 6px; color:#fff6e0; font-weight:700; letter-spacing:1px; font-size:clamp(14px,1.2vw,18px); }
+  .owned #cdN { display:inline-block; font-size:clamp(54px,5.2vw,82px); line-height:1; color:#ffd24d; text-shadow:0 0 18px rgba(255,210,77,.55); font-variant-numeric:tabular-nums; min-width:1.4em; }
+  #cdN.pop { animation:cdPop .32s ease-out; }
+  @keyframes cdPop { 0% { transform:scale(1.35); color:#fff; } 100% { transform:scale(1); } }
   #ownedTeams { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-top:10px; }
   #ownedTeams span { background:rgba(0,0,0,.28); border:1px solid rgba(255,210,77,.35); border-radius:10px; padding:5px 2px; font-size:11px; line-height:1.25; }
   #ownedTeams span i { display:block; font-style:normal; font-weight:800; font-size:20px; color:#ffd24d; }
@@ -224,7 +228,7 @@ body:not(.owner) .own { display: none !important; }
     <button class="hub" id="hub">🎅</button>
   </div>
   <aside>
-    <div class="card jack owned"><b id="ownedN"></b><div id="ownedSub"></div><div id="ownedTeams"></div></div>
+    <div class="card jack owned"><div id="cdBox"><span>CÒN</span><b id="cdN">–</b><span>HỘP QUÀ</span></div><b id="ownedN"></b><div id="ownedSub"></div><div id="ownedTeams"></div></div>
     <div class="card jack own"><b id="jackLeft"></b><div id="jackWho"></div></div>
     <div class="card own">
       <h2>Lì xì còn lại</h2>
@@ -297,6 +301,15 @@ async function sendHistory() {
   sending = false; if (ok) sendHistory();      // trong lúc gửi có thể đã quay thêm lượt mới
 }
 setInterval(sendHistory, 30000);
+// Đếm ngược số hộp quà chưa có chủ: mỗi lần sheet có thêm lượt thì số giảm dần từng đơn vị
+let cdNow = null, cdTimer = null;
+function countDown(n) {
+  const el = $("cdN"); if (!el) return;
+  if (cdNow == null || n > cdNow) { cdNow = n; el.textContent = n; return; }
+  clearInterval(cdTimer);
+  cdTimer = setInterval(() => { if (cdNow <= n) { clearInterval(cdTimer); return; }
+    cdNow--; el.textContent = cdNow; el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }, 260);
+}
 function saveProg() { if (isDemo) return; addHistory(); localStorage.setItem(CNT_KEY, used + shown); localStorage.setItem(PROG_KEY, JSON.stringify({ day: dayKey(), base: used })); }
 
 let turns = [], today = [], used = 0, shown = 0, dataDate = "", err = "", isDemo = false;
@@ -513,6 +526,7 @@ function renderExtras(rev) {
   // Hộp quà đã có chủ = lượt đã quay hoặc đang chờ quay + lượt vừa giành được hôm nay
   const owned = Math.min(ENVELOPES.length, turns.length + list.reduce((a, p) => a + p.got, 0)), left = ENVELOPES.length - owned;
   $("ownedN").textContent = `🎁 ${owned} hộp quà đã có chủ`;
+  countDown(left);
   $("ownedSub").textContent = left ? "Hộp tiếp theo là của ai?" : "Tất cả hộp quà đã có chủ!";
   const tc = teamCounts(allRows), tb = $("ownedTeams"); tb.textContent = "";
   for (const t of [...TEAMS, ...Object.keys(tc).filter(t => !TEAMS.includes(t))]) {
@@ -938,7 +952,7 @@ if (/[?&]thongke\b/.test(location.search)) {      // chế độ xuất ảnh: c
   const awake = () => { if (document.visibilityState === "visible" && navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {}); };      // không cho màn hình tự tắt
   awake(); addEventListener("visibilitychange", awake); sendHistory();
   await refresh(); tick(); setInterval(tick, 1000);
-  setInterval(() => { if (!spinning && !firing) refresh(); }, 5 * 60 * 1000);   // cập nhật bảng "sắp có lượt" trong ngày
+  setInterval(() => { if (!spinning && !firing) refresh(); }, 60 * 1000);   // cập nhật bảng "sắp có lượt" trong ngày
 })();
 </script>
 </body>
