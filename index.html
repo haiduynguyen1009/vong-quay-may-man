@@ -354,11 +354,11 @@ const x2 = v => v === 5612125 ? v * 2 : v;      // riêng UNC đúng 5.612.125 t
 function parseTable(tb) {
   const labels = tb.cols.map(c => (c.label || "").trim().toLowerCase());
   const find = re => labels.findIndex(l => re.test(l));
-  const cDate = find(/ngày|date/), cName = find(/họ.*tên|tên|nhân viên|name/), cProd = find(/team|sản phẩm|loại|nhóm|product/), cAmt = find(/unc|số tiền|doanh số|giá trị/);
+  const cDate = find(/ngày|date/), cName = find(/họ.*tên|tên|nhân viên|name/), cProd = find(/team|sản phẩm|loại|nhóm|product/), cAmt = find(/unc|số tiền|doanh số|giá trị/), cPrize = find(/mệnh giá|lì xì|li xi/);
   const miss = [[cDate, "Ngày"], [cName, "Họ tên"], [cProd, "Team"], [cAmt, "UNC"]].filter(x => x[0] < 0).map(x => x[1]);
   if (miss.length) throw new Error("Sheet thiếu cột: " + miss.join(", "));
   return tb.rows.map((r, i) => ({ idx: i, date: cellDate(r.c[cDate]), name: String(r.c[cName]?.v ?? "").trim(), prod: String(r.c[cProd]?.v ?? "").trim(),
-    kt: /kế toán|ke toan|pkd/i.test(String(r.c[cProd]?.v ?? "")), amt: x2(num(r.c[cAmt]?.v)) })).filter(r => r.name && r.date);
+    kt: /kế toán|ke toan|pkd/i.test(String(r.c[cProd]?.v ?? "")), amt: x2(num(r.c[cAmt]?.v)), spun: cPrize >= 0 && String(r.c[cPrize]?.v ?? "").trim() !== "" })).filter(r => r.name && r.date);   // spun: cột Mệnh giá đã điền = lượt đã quay
 }
 function demoRows() {
   const d = new Date(); d.setDate(d.getDate() - 1); const y = dayKey(d);
@@ -432,9 +432,11 @@ async function refresh() {
     dataDate = allDates[allDates.length - 1] || "";
     // Máy đã từng quay nhớ số lượt đã mở: ngày nào lỡ không quay (cuối tuần, nghỉ) thì dồn sang buổi quay kế tiếp, không bị bỏ qua
     let first = turns.findIndex(t => t.date === dataDate); if (first < 0) first = turns.length;
-    const cnt = isDemo ? null : localStorage.getItem(CNT_KEY), seen = cnt == null ? first : +cnt;
+    // Ngày cũ nào trong sheet đã điền cột Mệnh giá là đã quay rồi (kể cả quay trên máy khác): không bốc lại lượt của ngày đó
+    const spunDates = new Set(rows.filter(r => r.spun && r.date < dataDate).map(r => r.date)), sheetDone = turns.filter(t => spunDates.has(t.date)).length;
+    const cnt = isDemo ? null : localStorage.getItem(CNT_KEY), seen = Math.max(cnt == null ? first : +cnt, sheetDone);
     const prog = isDemo ? null : readJson(PROG_KEY);
-    const start = prog && prog.day === now ? Math.min(prog.base, turns.length) : Math.min(seen, first);
+    const start = prog && prog.day === now ? Math.min(Math.max(prog.base, sheetDone), turns.length) : Math.min(seen, first);
     today = turns.slice(start);
     used = start;
     allOpened = cnt != null && seen >= turns.length;      // không có lượt mới từ buổi quay trước
